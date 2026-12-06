@@ -21,6 +21,8 @@ async function serve(req, res, staticFiles) {
     if (req.method !== 'GET' && req.method !== 'HEAD') {
       return send(res, 405, { error: 'Method not allowed' })
     }
+    // News and event slugs may include dots such as "season.2026".
+    if (/^\/(?:news|events)\/[^./][^/]*\/?$/i.test(path)) req.url = '/index.html'
     // These small build assets are served as complete files.
     delete req.headers.range
     return staticFiles(req, res)

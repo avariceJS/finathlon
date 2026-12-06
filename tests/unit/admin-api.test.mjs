@@ -25,7 +25,7 @@ async function site(t) {
 
 test('serves build assets and SPA pages with separate API and file errors', async (t) => {
   const base = await site(t)
-  for (const path of ['/', '/documents', '/account/personal?tab=profile']) {
+  for (const path of ['/', '/documents', '/news/season.2026', '/events/round.1?lang=ru', '/account/personal?tab=profile']) {
     const page = await fetch(base + path)
     assert.equal(page.status, 200)
     assert.match(page.headers.get('content-type'), /text\/html/)
