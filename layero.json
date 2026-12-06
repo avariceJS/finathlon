@@ -1,0 +1,7 @@
+{
+  "runtime": "node_web",
+  "nodeVersion": "24",
+  "buildCommand": "test -n \"$VITE_SUPABASE_URL\" && test -n \"$VITE_SUPABASE_KEY\" && npm run build",
+  "startCommand": "npm start",
+  "port": 3000
+}

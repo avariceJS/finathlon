@@ -321,7 +321,8 @@ export function AdminUsersPage() {
         <form className={styles.form} onSubmit={submitCreateUser}>
           <h2 className={styles.formTitle}>Новый пользователь</h2>
           <p className={styles.muted}>
-            Требуется Vercel и переменная окружения SUPABASE_SERVICE_ROLE_KEY.
+            На сервере создания пользователей должна быть задана переменная
+            SUPABASE_SERVICE_ROLE_KEY.
           </p>
           {createError ? <Alert variant="error">{createError}</Alert> : null}
           <div className={styles.createModeSwitch}>

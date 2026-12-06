@@ -213,8 +213,7 @@ export async function createAuthUser(
   } catch {
     return {
       data: null,
-      error:
-        'Не удалось вызвать сервер создания пользователей. Нужен деплой на Vercel и переменная SUPABASE_SERVICE_ROLE_KEY.',
+      error: 'Не удалось подключиться к серверу создания пользователей.',
     }
   }
 
