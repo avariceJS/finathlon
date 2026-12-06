@@ -33,3 +33,35 @@ jobs:
           name: browser-test-results
           path: test-results/
           retention-days: 7
+
+  deploy-ru:
+    needs: verify
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.LAYERO_PROJECT_ID != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: layero-production
+    concurrency:
+      group: finathlon-layero-production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Check that the verified commit is still main
+        id: head
+        run: |
+          set -euo pipefail
+          latest=$(git ls-remote --exit-code origin refs/heads/main | cut -f1)
+          echo "current=$([[ "$latest" == "$GITHUB_SHA" ]] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+      - name: Deploy verified main to Layero
+        if: steps.head.outputs.current == 'true'
+        uses: LayeroInfra/deploy-action@e22ae1eceedfd213b9e5bd955a8f3ade8aaa52a1
+        with:
+          version: 0.11.37
+          project: ${{ vars.LAYERO_PROJECT_ID }}
+          token: ${{ secrets.LAYERO_TOKEN }}
+          type: node_web
+          prod: true

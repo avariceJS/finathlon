@@ -43,3 +43,6 @@ playwright-report/
 
 # Project snapshots belong in Git history, not root ZIP archives
 /*.zip
+
+# Local hosting account/project binding
+.layero/
