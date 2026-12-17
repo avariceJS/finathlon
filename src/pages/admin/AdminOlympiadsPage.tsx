@@ -35,6 +35,8 @@ type FormState = {
   status: OlympiadStatus
   startDate: string
   endDate: string
+  qualifyingClosesAt: string
+  qualifyingResultsPublished: boolean
   maxParticipants: string
   isPublished: boolean
   richContent: string
@@ -54,6 +56,8 @@ const createEmptyForm = (): FormState => ({
   endDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
     .toISOString()
     .slice(0, 10),
+  qualifyingClosesAt: '',
+  qualifyingResultsPublished: false,
   maxParticipants: '1000',
   isPublished: false,
   richContent: '',
@@ -105,6 +109,19 @@ export function AdminOlympiadsPage() {
       status: olympiad.status,
       startDate: olympiad.startDate ?? '',
       endDate: olympiad.endDate ?? '',
+      qualifyingClosesAt: olympiad.qualifyingClosesAt
+        ? new Intl.DateTimeFormat('sv-SE', {
+            timeZone: 'Europe/Moscow',
+            year: 'numeric',
+            month: '2-digit',
+            day: '2-digit',
+            hour: '2-digit',
+            minute: '2-digit',
+          })
+            .format(new Date(olympiad.qualifyingClosesAt))
+            .replace(' ', 'T')
+        : '',
+      qualifyingResultsPublished: olympiad.qualifyingResultsPublished ?? false,
       maxParticipants:
         olympiad.maxParticipants === null
           ? ''
@@ -175,6 +192,10 @@ export function AdminOlympiadsPage() {
       status: form.status,
       startDate: form.startDate || null,
       endDate: form.endDate || null,
+      qualifyingClosesAt: form.qualifyingClosesAt
+        ? `${form.qualifyingClosesAt}+03:00`
+        : null,
+      qualifyingResultsPublished: form.qualifyingResultsPublished,
       maxParticipants:
         form.maxParticipants === '' ? null : Number(form.maxParticipants),
       isPublished: form.isPublished,
@@ -225,6 +246,8 @@ export function AdminOlympiadsPage() {
       endDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
         .toISOString()
         .slice(0, 10),
+      qualifyingClosesAt: '',
+      qualifyingResultsPublished: false,
       maxParticipants: '1000',
       isPublished: false,
       richContent: olympiad.richContent ?? '',
@@ -470,6 +493,29 @@ export function AdminOlympiadsPage() {
               }
             />
           </div>
+
+          <TextField
+            label="Закрытие отборочного тестирования (МСК)"
+            hint="Укажите дату и время, чтобы участники могли начать тест."
+            type="datetime-local"
+            value={form.qualifyingClosesAt}
+            onChange={(e) =>
+              setForm((p) => ({ ...p, qualifyingClosesAt: e.target.value }))
+            }
+          />
+          <label>
+            <input
+              type="checkbox"
+              checked={form.qualifyingResultsPublished}
+              onChange={(e) =>
+                setForm((p) => ({
+                  ...p,
+                  qualifyingResultsPublished: e.target.checked,
+                }))
+              }
+            />
+            Показать результаты в личном кабинете после закрытия отбора
+          </label>
 
           <div className={styles.grid2}>
             <TextField

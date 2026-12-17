@@ -1,12 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useParams } from 'react-router'
 
-import type { OlympiadRegistration } from '@/entities/olympiad'
-import {
-  olympiadApi,
-  siteSettingsApi,
-  type ContactsSetting,
-} from '@/shared/api'
+import type { QualifyingResponse } from '@/entities/olympiad/qualifying'
+import type { RegistrationOlympiad } from '@/entities/olympiad'
+import { olympiadApi, siteSettingsApi } from '@/shared/api'
+import { qualifyingTest } from '@/shared/api/olympiad'
 import { DEFAULT_CONTACTS_SETTING } from '@/shared/api/site-settings'
 import { useAuth } from '@/shared/auth'
 import { Alert } from '@/shared/ui/alert/Alert'
@@ -18,89 +16,129 @@ import { Spinner } from '@/shared/ui/spinner/Spinner'
 import { Footer } from '@/widgets/footer'
 import { Header } from '@/widgets/header'
 
+import { QualifyingForm } from './QualifyingForm'
 import styles from './TestingPage.module.css'
 
-export function TestingPage() {
-  const { profileId } = useParams()
-  const { user } = useAuth()
-  const userId = user?.id ?? null
-
-  const [registration, setRegistration] = useState<OlympiadRegistration | null>(
-    null,
-  )
-  const [loadedKey, setLoadedKey] = useState<string | null>(null)
-  const requestKey = `${userId ?? ''}/${profileId ?? ''}`
-  const isLoading = loadedKey !== requestKey
-  const [error, setError] = useState<string | null>(null)
-  const [contacts, setContacts] = useState<ContactsSetting>(
-    DEFAULT_CONTACTS_SETTING,
-  )
+function ProfileTest({
+  profileId,
+  userId,
+}: {
+  profileId: string
+  userId: string
+}) {
+  const [profile, setProfile] = useState<RegistrationOlympiad | null>(null)
+  const [test, setTest] = useState<QualifyingResponse | null>(null)
+  const [error, setError] = useState(false)
+  const [retry, setRetry] = useState(0)
+  const [contacts, setContacts] = useState(DEFAULT_CONTACTS_SETTING)
+  const completionHeading = useRef<HTMLHeadingElement>(null)
+  const completed = test?.status === 'completed'
+  useEffect(() => {
+    if (!completed) return
+    window.scrollTo({ top: 0, behavior: 'instant' })
+    completionHeading.current?.focus({ preventScroll: true })
+  }, [completed])
+  const onCompleted = useCallback(() => setTest({ status: 'completed' }), [])
 
   useEffect(() => {
-    if (!userId) return
-    let cancelled = false
+    let active = true
     olympiadApi.listMyRegistrations(userId).then((res) => {
-      if (cancelled) return
-      setRegistration(
-        res.data?.find((item) => item.profileId === profileId) ?? null,
-      )
-      setError(res.error)
-      setLoadedKey(requestKey)
+      if (active)
+        setProfile(
+          res.data?.find((item) => item.profileId === profileId)?.profile ??
+            null,
+        )
     })
-    siteSettingsApi.fetchSiteSettings().then((res) => {
-      if (cancelled || !res.data) return
-      setContacts(res.data.contacts)
+    siteSettingsApi.fetchSiteSettings().then(({ data }) => {
+      if (active && data) setContacts(data.contacts)
     })
     return () => {
-      cancelled = true
+      active = false
     }
-  }, [userId, profileId, requestKey])
+  }, [profileId, userId])
 
-  const profile = registration?.profile ?? null
+  useEffect(() => {
+    let active = true
+    qualifyingTest(profileId, 'open').then(({ data, error }) => {
+      if (!active) return
+      setError(Boolean(error || !data))
+      if (data) setTest(data)
+    })
+    return () => {
+      active = false
+    }
+  }, [profileId, retry])
 
   let body
-  if (isLoading) {
-    body = <Spinner label="Проверяем регистрацию..." />
-  } else if (error) {
+  if (error) {
     body = (
-      <Alert variant="error" title="Ошибка загрузки">
-        {error}
-      </Alert>
+      <div className={styles.stack}>
+        <Alert variant="error">Не удалось загрузить тестирование.</Alert>
+        <Button
+          onClick={() => {
+            setError(false)
+            setRetry((current) => current + 1)
+          }}
+        >
+          Попробовать ещё раз
+        </Button>
+      </div>
     )
-  } else if (!registration) {
+  } else if (test === null) {
+    body = <Spinner label="Загружаем тестирование…" />
+  } else if (test.status === 'in_progress') {
+    body = (
+      <QualifyingForm
+        profileId={profileId}
+        test={test}
+        onCompleted={onCompleted}
+      />
+    )
+  } else if (test.status === 'completed') {
+    body = (
+      <section className={styles.completion} aria-live="polite">
+        <Alert variant="success">
+          <h2 ref={completionHeading} tabIndex={-1}>
+            Тестирование завершено
+          </h2>
+          <p>
+            Ваши ответы сохранены. Результаты будут доступны в личном кабинете
+            после публикации организаторами.
+          </p>
+        </Alert>
+        <Button to="/account/olympiads" size="lg">
+          Перейти в личный кабинет
+        </Button>
+      </section>
+    )
+  } else if (test.status === 'unregistered') {
     body = (
       <div className={styles.stack}>
         <Alert variant="warning" title="Вы не зарегистрированы на этот профиль">
-          Заполните анкету, чтобы зарегистрироваться на этот профиль олимпиады.
+          Заполните анкету, чтобы зарегистрироваться.
         </Alert>
         <div className={styles.actions}>
-          <Button to={`/registration?profile=${profileId ?? ''}`}>
+          <Button to={`/registration?profile=${profileId}`}>
             Зарегистрироваться
           </Button>
         </div>
       </div>
     )
-  } else if (!profile) {
-    body = (
-      <Alert variant="info" title="Профиль сейчас недоступен">
-        Запись о регистрации сохранена в вашем личном кабинете.
-      </Alert>
-    )
   } else {
     body = (
       <div className={styles.stack}>
-        <Alert variant="success" title="Вы зарегистрированы на профиль">
-          Регистрация сохранена в вашем личном кабинете.
-        </Alert>
-        <Alert variant="info">
-          Следите за новостями проекта, чтобы узнать о начале отбора. Пока можно
-          пройти тренировочное демо.
+        <Alert
+          variant="info"
+          title={
+            test.status === 'closed'
+              ? 'Отборочный этап завершён'
+              : 'Тестирование пока недоступно'
+          }
+        >
+          Ваша регистрация сохранена в личном кабинете.
         </Alert>
         <div className={styles.actions}>
-          <Button to="/demo-test">Открыть демо-тест</Button>
-          <Button to="/account/olympiads" variant="secondary">
-            В личный кабинет
-          </Button>
+          <Button to="/account/olympiads">Перейти в личный кабинет</Button>
         </div>
       </div>
     )
@@ -109,13 +147,32 @@ export function TestingPage() {
   return (
     <PageLayout header={<Header />} footer={<Footer contacts={contacts} />}>
       <PageHeader
-        eyebrow="Олимпиада"
-        title={profile ? profile.profileTitle : 'Статус регистрации'}
+        eyebrow={profile ? 'Отборочное тестирование' : 'Олимпиада'}
+        title={profile?.profileTitle ?? 'Отборочное тестирование'}
         description={
           profile ? `${profile.olympiadTitle} · ${profile.season}` : undefined
         }
       />
-      <Container className={styles.container}>{body}</Container>
+      <Container className={styles.container}>
+        {test?.status === 'in_progress' && !error ? (
+          body
+        ) : (
+          <div className={styles.state}>{body}</div>
+        )}
+      </Container>
     </PageLayout>
+  )
+}
+
+export function TestingPage() {
+  const { profileId = '' } = useParams()
+  const { user } = useAuth()
+  if (!user) return null
+  return (
+    <ProfileTest
+      key={`${user.id}/${profileId}`}
+      userId={user.id}
+      profileId={profileId}
+    />
   )
 }
