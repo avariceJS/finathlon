@@ -19,6 +19,8 @@ function mapOlympiad(row: OlympiadRow & { stage?: string }): Olympiad {
     status: row.status,
     startDate: row.start_date,
     endDate: row.end_date,
+    qualifyingClosesAt: row.qualifying_closes_at ?? null,
+    qualifyingResultsPublished: row.qualifying_results_published ?? false,
     maxParticipants: row.max_participants,
     isPublished: row.is_published,
     richContent: row.rich_content,
@@ -99,6 +101,12 @@ export async function createOlympiad(
     status: input.status ?? 'draft',
     start_date: input.startDate ?? null,
     end_date: input.endDate ?? null,
+    ...(input.qualifyingClosesAt !== undefined && {
+      qualifying_closes_at: input.qualifyingClosesAt,
+    }),
+    ...(input.qualifyingResultsPublished !== undefined && {
+      qualifying_results_published: input.qualifyingResultsPublished,
+    }),
     max_participants: input.maxParticipants ?? null,
     is_published: input.isPublished ?? false,
     rich_content: input.richContent
@@ -134,6 +142,10 @@ export async function updateOlympiad(
   if (input.status !== undefined) payload.status = input.status
   if (input.startDate !== undefined) payload.start_date = input.startDate
   if (input.endDate !== undefined) payload.end_date = input.endDate
+  if (input.qualifyingClosesAt !== undefined)
+    payload.qualifying_closes_at = input.qualifyingClosesAt
+  if (input.qualifyingResultsPublished !== undefined)
+    payload.qualifying_results_published = input.qualifyingResultsPublished
   if (input.maxParticipants !== undefined)
     payload.max_participants = input.maxParticipants
   if (input.isPublished !== undefined) payload.is_published = input.isPublished

@@ -1,3 +1,4 @@
+import type { QualifyingAnswer } from '@/entities/olympiad/qualifying'
 import type {
   RegistrationOlympiad,
   OlympiadRegistration,
@@ -105,6 +106,10 @@ export async function listMyRegistrations(
     )
   if (profilesError) return fail(profilesError)
 
+  const { data: summaries } = await supabase.rpc('qualifying_test_summaries')
+  const byRegistration = new Map(
+    (summaries ?? []).map((summary) => [summary.registration_id, summary]),
+  )
   const byId = new Map((profiles ?? []).map((row) => [row.id, mapProfile(row)]))
   return ok(
     rows.map((row) => ({
@@ -112,6 +117,19 @@ export async function listMyRegistrations(
       profileId: row.profile_id,
       createdAt: row.created_at,
       profile: byId.get(row.profile_id) ?? null,
+      qualifying: byRegistration.get(row.id),
     })),
   )
+}
+
+export function qualifyingTest(
+  profileId: string,
+  action: 'open' | 'save' | 'finish',
+  answer?: { number: number; value: QualifyingAnswer },
+) {
+  return supabase.rpc('qualifying_test', {
+    p_profile_id: profileId,
+    p_action: action,
+    ...(answer && { p_number: answer.number, p_answer: answer.value }),
+  })
 }

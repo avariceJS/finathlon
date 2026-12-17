@@ -1,3 +1,5 @@
+import type { QualifyingSummary } from './qualifying'
+
 export type OlympiadFormat = 'online' | 'offline'
 
 export type OlympiadStatus = 'draft' | 'published' | 'completed' | 'archived'
@@ -15,6 +17,8 @@ export type Olympiad = {
   status: OlympiadStatus
   startDate: string | null
   endDate: string | null
+  qualifyingClosesAt?: string | null
+  qualifyingResultsPublished?: boolean
   maxParticipants: number | null
   isPublished: boolean
   richContent: string | null
@@ -34,6 +38,8 @@ export type OlympiadInput = {
   status?: OlympiadStatus
   startDate?: string | null
   endDate?: string | null
+  qualifyingClosesAt?: string | null
+  qualifyingResultsPublished?: boolean
   maxParticipants?: number | null
   isPublished?: boolean
   richContent?: string | null
@@ -100,4 +106,5 @@ export type OlympiadRegistration = {
   profileId: string
   createdAt: string
   profile: RegistrationOlympiad | null
+  qualifying?: QualifyingSummary
 }
