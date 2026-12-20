@@ -12,13 +12,17 @@ type NewsCardProps = {
 export function NewsCard({ article }: NewsCardProps) {
   return (
     <Link to={`/news/${article.slug}`} className={styles.card}>
-      <div className={styles.cover}>
-        {article.coverUrl ? (
-          <img src={article.coverUrl} alt="" />
-        ) : (
-          <span className={styles.placeholder}>Финатлон</span>
-        )}
-      </div>
+      {article.coverUrl && (
+        <img
+          className={styles.cover}
+          src={article.coverUrl}
+          alt=""
+          loading="lazy"
+          onError={(event) => {
+            event.currentTarget.hidden = true
+          }}
+        />
+      )}
       <div className={styles.body}>
         <p className={styles.date}>{formatDate(article.publishedAt)}</p>
         <h3 className={styles.title}>{article.title}</h3>

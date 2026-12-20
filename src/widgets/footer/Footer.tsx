@@ -36,8 +36,17 @@ export function Footer({ contacts }: FooterProps) {
 
         <div className={styles.column}>
           <h4 className={styles.title}>Полезное</h4>
-          <Link to="/documents" className={styles.link}>
-            Документы
+          <Link to="/how-to-participate" className={styles.link}>
+            Как участвовать
+          </Link>
+          <Link to="/preparation" className={styles.link}>
+            Подготовка
+          </Link>
+          <Link to="/results" className={styles.link}>
+            Результаты
+          </Link>
+          <Link to="/about" className={styles.link}>
+            О проекте
           </Link>
           <Link to="/account/personal" className={styles.link}>
             Личный кабинет

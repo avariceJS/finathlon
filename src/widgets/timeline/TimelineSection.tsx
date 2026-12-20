@@ -17,16 +17,12 @@ export function TimelineSection({ events }: TimelineSectionProps) {
   return (
     <Section
       id="timeline"
-      title="Таймлайн событий"
-      description="Ключевые даты ближайших мероприятий проекта."
+      title="Календарь событий"
+      description="Даты олимпиады, форума и проектных встреч."
     >
       <ol className={styles.list}>
         {sorted.map((event) => (
-          <li
-            key={event.id}
-            className={styles.item}
-            data-accent={event.accent}
-          >
+          <li key={event.id} className={styles.item} data-accent={event.accent}>
             <span className={styles.dot} aria-hidden="true" />
             <div className={styles.body}>
               <p className={styles.date}>

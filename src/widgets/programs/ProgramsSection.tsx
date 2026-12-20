@@ -15,7 +15,7 @@ export function ProgramsSection({ programs }: ProgramsSectionProps) {
     <Section
       id="participate"
       title="Как принять участие"
-      description="Три направления для разной аудитории — от школьников до студентов и профессионалов."
+      description="Выберите направление, чтобы узнать об условиях и материалах для участников."
     >
       {programs.length === 0 ? (
         <EmptyState
