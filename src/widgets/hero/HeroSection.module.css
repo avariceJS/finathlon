@@ -1,75 +1,144 @@
 .hero {
-  padding: 48px 0 72px;
-  background:
-    radial-gradient(800px 400px at 0% 0%, rgba(79, 156, 249, 0.12), transparent 70%),
-    radial-gradient(700px 400px at 100% 100%, rgba(168, 85, 247, 0.08), transparent 70%);
+  padding: clamp(32px, 4vw, 56px) 0 42px;
 }
-
 .inner {
   display: grid;
-  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
   align-items: center;
-  gap: 56px;
+  gap: 4%;
 }
-
-.content {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-  max-width: 620px;
-}
-
 .eyebrow {
-  font-size: 13px;
-  font-weight: 600;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.045em;
+  color: #475569;
   text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--color-primary, #4f9cf9);
 }
-
 .title {
-  font-size: clamp(36px, 5vw, 64px);
-  line-height: 1.05;
-  font-weight: 800;
-  letter-spacing: -0.02em;
+  margin: 14px 0 18px;
+  font-size: clamp(36px, 4.1vw, 59px);
+  letter-spacing: -0.04em;
+  line-height: 1.09;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
 }
-
+.title::first-line {
+  color: #c8102e;
+}
 .subtitle {
-  font-size: 17px;
+  color: #475569;
+  font-size: 18px;
   line-height: 1.55;
-  color: #475467;
+  max-width: 56ch;
 }
-
 .actions {
   display: flex;
-  gap: 12px;
-  margin-top: 12px;
   flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 24px;
 }
-
-.visual {
+.actions a,
+.calendar a {
+  font-weight: 650;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+}
+.actions a {
+  padding: 12px 21px;
+  border-radius: 12px;
+  background: #c8102e;
+  color: white;
+}
+.actions a + a {
+  background: white;
+  color: #101c3b;
+  border: 1px solid #d5dce9;
+}
+.hero a:hover {
+  text-decoration: underline;
+}
+.calendar {
+  padding: clamp(26px, 3vw, 42px);
+  color: white;
   border-radius: 24px;
-  overflow: hidden;
-  aspect-ratio: 20 / 23.18;
-  background: linear-gradient(180deg, #e0e7ff, #f1f5ff);
-  box-shadow: 0 24px 60px -28px rgba(15, 23, 42, 0.32);
+  background:
+    repeating-radial-gradient(
+      circle at 102% 115%,
+      transparent 0 68px,
+      #ffffff35 69px,
+      transparent 70px 88px,
+      #ffffff35 89px,
+      transparent 90px 108px,
+      #ffffff35 109px,
+      transparent 110px 700px
+    ),
+    radial-gradient(circle at 100% 0, #354f8b, transparent 62%), #101c3b;
 }
-
-.image {
+.calendar span {
+  color: #e4ecff;
+  font-weight: 600;
+}
+.calendar strong {
+  display: block;
+  font-size: clamp(26px, 2.66vw, 38px);
+  line-height: 1.2;
+  margin-top: 24px;
+  letter-spacing: -0.035em;
+}
+.calendar p {
+  max-width: 30ch;
+  line-height: 1.5;
+  margin: 10px 0 22px;
+  color: #e4ecff;
+}
+.calendar a {
   width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center;
+  justify-content: flex-start;
+  border-top: 1px solid #ffffff50;
+  padding-top: 12px;
 }
-
 @media (max-width: 960px) {
   .inner {
     grid-template-columns: 1fr;
-    gap: 36px;
+    gap: 24px;
   }
-
-  .visual {
-    aspect-ratio: 16 / 10;
-    max-width: 560px;
+  .calendar strong {
+    margin-top: 10px;
+  }
+  .calendar p {
+    max-width: none;
+    margin-bottom: 12px;
+  }
+  .title {
+    font-size: clamp(25px, 7.4vw, 48px);
+  }
+}
+@media (max-width: 540px) {
+  .eyebrow {
+    font-size: 12px;
+    letter-spacing: 0.015em;
+  }
+  .subtitle {
+    font-size: 16px;
+  }
+  .actions {
+    gap: 8px;
+  }
+  .actions a {
+    font-size: 15px;
+    padding: 12px 14px;
+  }
+  .calendar {
+    padding: 22px;
+  }
+  .hero {
+    padding-block: 28px;
+  }
+}
+@media (max-width: 365px) {
+  .actions a {
+    width: 100%;
   }
 }

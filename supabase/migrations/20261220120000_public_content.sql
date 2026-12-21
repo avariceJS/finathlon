@@ -186,3 +186,8 @@ with directory(name, kind, logo_url, description, website_url, sort_order) as (v
 insert into public.partners (name, kind, logo_url, description, website_url, sort_order)
 select d.* from directory d
 where not exists (select 1 from public.partners p where lower(btrim(p.name)) = lower(d.name));
+
+-- Keep official documents under a neutral catalogue heading.
+update public.document_sections
+set title = 'Нормативные документы'
+where slug = 'rsosh-docs' and title = 'Нормативные документы РСОШ';

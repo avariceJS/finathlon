@@ -18,10 +18,9 @@ export function Footer({ contacts }: FooterProps) {
     <footer className={styles.footer}>
       <Container className={styles.inner}>
         <div className={styles.brand}>
-          <Logo />
+          <Logo olympiadOn="dark" />
           <p className={styles.description}>
-            Финатлон — образовательная экосистема для будущих экономистов,
-            предпринимателей и финансистов.
+            Всероссийская олимпиада «Финатлон» для старшеклассников.
           </p>
         </div>
 
@@ -55,7 +54,7 @@ export function Footer({ contacts }: FooterProps) {
 
         <div className={styles.column}>
           <h4 className={styles.title}>Контакты</h4>
-          <a className={styles.link} href={`tel:${contacts.phone}`}>
+          <a className={styles.link} href={`tel:${contacts.phone.replace(/[^+\d]/g, '')}`}>
             {contacts.phone}
           </a>
           <a className={styles.link} href={`mailto:${contacts.email}`}>

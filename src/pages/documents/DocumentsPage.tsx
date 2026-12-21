@@ -61,7 +61,7 @@ function DocumentCard({ item }: { item: DocumentItem }) {
     <article className={cx(styles.card, item.source && styles[item.source])}>
       {item.source ? (
         <span className={styles.source}>
-          {item.source === 'olympiad' ? 'Финатлон' : 'РСОШ'}
+          {item.source === 'olympiad' ? 'Финатлон' : 'Нормативный документ'}
         </span>
       ) : null}
       <h3 className={styles.cardTitle}>{item.title}</h3>
