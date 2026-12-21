@@ -118,16 +118,23 @@ for (const width of [320, 390, 768]) {
       ],
     })
     await page.goto('/')
-    const section = page.getByRole('region', { name: 'Олимпиады и профили' })
-    await expect(section.getByText(base.title)).toBeVisible()
+    const section = page.locator('#season-profiles')
+    const card = section.getByRole('article').filter({
+      has: page.getByRole('heading', { name: base.profile_title, exact: true }),
+    })
+    await expect(card).toBeVisible()
+    await expect(section.getByRole('article')).toHaveCount(2)
+    await expect(
+      section.getByRole('heading', { name: 'Информатика и финтех', exact: true }),
+    ).toBeVisible()
     await expect(page.getByText('Скрытый черновик')).toHaveCount(0)
     await expect(page.getByText('Скрытая олимпиада')).toHaveCount(0)
-    await section.getByText('Подробнее об олимпиаде').click()
+    await card.getByText('Подробнее об олимпиаде').click()
     await expect(
-      section.getByText('Условия участия', { exact: true }),
+      card.getByText('Условия участия', { exact: true }),
     ).toBeVisible()
-    await expect(section.locator('img')).toHaveCount(0)
-    await expect(section.getByText('Вредная ссылка')).not.toHaveAttribute(
+    await expect(card.locator('img')).toHaveCount(0)
+    await expect(card.getByText('Вредная ссылка')).not.toHaveAttribute(
       'href',
     )
     expect(await page.evaluate(() => window.__xss)).toBeUndefined()
@@ -139,7 +146,9 @@ for (const width of [320, 390, 768]) {
         path: testInfo.outputPath('olympiads-390.png'),
         fullPage: true,
       })
-    await section.getByRole('link', { name: 'Зарегистрироваться' }).click()
+    await card.getByRole('link', {
+      name: `Зарегистрироваться — ${base.profile_title}`,
+    }).click()
     await expect(page).toHaveURL(`/registration?profile=${eventId}`)
     await expect(
       page.getByRole('heading', { name: 'Регистрация участника' }),

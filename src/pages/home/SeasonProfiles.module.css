@@ -65,7 +65,7 @@
 .card p {
   margin-bottom: 24px;
 }
-.card a,
+.card > a,
 .partners a {
   padding: 14px 20px;
   border-radius: 12px;
@@ -74,6 +74,16 @@
   background: var(--accent);
   margin-top: auto;
   max-width: 100%;
+}
+.profileDetails {
+  width: 100%;
+  min-width: 0;
+  margin-bottom: 20px;
+}
+
+.profileDetails summary {
+  cursor: pointer;
+  font-weight: 650;
 }
 .practice section {
   scroll-margin-top: 150px;
@@ -156,7 +166,7 @@
   .grid {
     grid-template-columns: 1fr;
   }
-  .card a,
+  .card > a,
   .partners a {
     width: 100%;
     padding-inline: 10px;
