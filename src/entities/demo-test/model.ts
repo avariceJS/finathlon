@@ -2,7 +2,7 @@ export const DEMO_SIZE = 30
 
 export const DEMO_PROFILES = {
   finance: 'Финансовая грамотность',
-  informatics: 'Информатика',
+  informatics: 'Информатика и финтех',
 } as const
 
 export const DEMO_GRADES = {

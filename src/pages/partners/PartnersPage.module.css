@@ -12,8 +12,13 @@
   background: #ffffff;
   border: 1px solid #eef2f7;
   border-radius: 16px;
-  min-height: 196px;
-  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+  height: 100%;
+  justify-content: center;
+  overflow-wrap: anywhere;
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease,
+    border-color 0.2s ease;
 }
 
 .partnerLink:hover .partnerCard,
@@ -28,7 +33,7 @@
   align-items: center;
   justify-content: center;
   height: 64px;
-  background: linear-gradient(180deg, #f8fafc, #eef2f7);
+  background: #fff;
   border-radius: 12px;
   font-size: 22px;
   font-weight: 800;
@@ -37,7 +42,7 @@
 }
 
 .partnerLogo img {
-  max-height: 56px;
+  height: 56px;
   max-width: 80%;
   object-fit: contain;
 }
@@ -126,4 +131,19 @@
   .councilGrid {
     grid-template-columns: 1fr;
   }
+}
+
+.index {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  margin-bottom: 32px;
+  font-weight: 600;
+  color: #1d59aa;
+}
+.index a:hover {
+  text-decoration: underline;
+}
+.group {
+  scroll-margin-top: 100px;
 }

@@ -1,4 +1,11 @@
-import { Navigate, Route, Routes } from 'react-router'
+import { useLayoutEffect } from 'react'
+import {
+  Navigate,
+  Route,
+  Routes,
+  useLocation,
+  useNavigationType,
+} from 'react-router'
 
 import { AccountPage } from '@/pages/account'
 import {
@@ -21,6 +28,12 @@ import {
 import { AuthPage, ResetPasswordPage } from '@/pages/auth'
 import { DocumentsPage } from '@/pages/documents'
 import { EventsPage } from '@/pages/events'
+import {
+  AboutPage,
+  ParticipationPage,
+  PreparationPage,
+  ResultsPage,
+} from '@/pages/guide/GuidePage'
 import { HomePage } from '@/pages/home'
 import { AdminDemoPage } from '@/pages/admin/demo-test/AdminDemoPage'
 import { DemoTestPage } from '@/pages/demo-test/DemoTestPage'
@@ -33,6 +46,16 @@ import { PrivacyPage, TermsPage } from '@/pages/legal'
 import { AdminRoute, ProtectedRoute } from './guards'
 
 export function AppRouter() {
+  const { key, hash } = useLocation()
+  const navigationType = useNavigationType()
+
+  useLayoutEffect(() => {
+    // Let history navigation and document section anchors restore their own position.
+    if (navigationType === 'PUSH' && !hash) {
+      window.scrollTo({ top: 0, behavior: 'instant' })
+    }
+  }, [key, hash, navigationType])
+
   return (
     <Routes>
       <Route path="/" element={<HomePage />} />
@@ -43,6 +66,11 @@ export function AppRouter() {
 
       <Route path="/events" element={<EventsPage />} />
       <Route path="/events/:slug" element={<EventsPage />} />
+
+      <Route path="/about" element={<AboutPage />} />
+      <Route path="/how-to-participate" element={<ParticipationPage />} />
+      <Route path="/preparation" element={<PreparationPage />} />
+      <Route path="/results" element={<ResultsPage />} />
 
       <Route path="/partners" element={<PartnersPage />} />
 

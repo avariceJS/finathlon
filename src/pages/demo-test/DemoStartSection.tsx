@@ -40,6 +40,10 @@ export function DemoStartSection() {
               Решите {DEMO_SIZE} олимпиадных заданий и разберите ошибки после
               теста.
             </p>
+            <p>
+              Выберите профиль и классы, затем нажмите «Начать демо-тест». На
+              следующем шаге нужно будет указать регион и город.
+            </p>
           </div>
           <form className={styles.homeForm} onSubmit={start}>
             <Select

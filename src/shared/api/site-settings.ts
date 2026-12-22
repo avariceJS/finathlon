@@ -33,9 +33,9 @@ const DEFAULT_ABOUT: AboutSetting = {
 }
 
 const DEFAULT_CONTACTS: ContactsSetting = {
-  phone: '+7 (495) 123-45-67',
-  email: 'finatlon@fin.ru',
-  address: 'Москва, ул. Профсоюзная, 65',
+  phone: '+7 (495) 369-04-02',
+  email: 'olimpiada@ifru.ru',
+  address: '107018, Москва, ул. Сущёвский Вал, 16, стр. 4',
 }
 
 function isRecord(value: Json): value is { [key: string]: Json | undefined } {
