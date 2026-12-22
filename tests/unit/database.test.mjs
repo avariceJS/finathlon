@@ -745,6 +745,9 @@ test('official qualifying tests pin versions, resume, score and close privately'
         select id, bank_id, 1, 'Вопрос второго профиля', '["ответ"]', 3
         from question_bank_tasks where bank_id = '${secondBank}';
     `)
+    await db.query("update olympiad_registrations set status = 'cancelled' where profile_id = $1", [eventId])
+    assert.equal((await action(eventId, 'open')).status, 'unregistered')
+    await db.query("update olympiad_registrations set status = 'registered' where profile_id = $1", [eventId])
     const opened = await action(eventId, 'open')
     assert.equal(opened.status, 'in_progress')
     assert.deepEqual(
@@ -845,6 +848,9 @@ test('official qualifying tests pin versions, resume, score and close privately'
       ).rows.find((r) => r.completed).score,
       null,
     )
+    await db.query("update olympiad_registrations set status = 'cancelled' where profile_id = $1", [secondProfile])
+    assert.equal((await action(secondProfile, 'save', 1, 'ответ')).status, 'unregistered')
+    await db.query("update olympiad_registrations set status = 'registered' where profile_id = $1", [secondProfile])
     await action(secondProfile, 'save', 1, ' ответ')
     await db.exec(
       "update olympiads set qualifying_closes_at = now() - interval '1 second'",

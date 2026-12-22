@@ -91,6 +91,7 @@ export async function listMyRegistrations(
     .from('olympiad_registrations')
     .select('id, profile_id, created_at')
     .eq('user_id', userId)
+    .eq('status', 'registered')
     .order('created_at', { ascending: false })
 
   if (error) return fail(error)

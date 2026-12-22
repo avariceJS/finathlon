@@ -48,7 +48,6 @@
   background: #e8f0fe;
   border-color: #dbe6fa;
 }
-.card span,
 .steps li::before {
   color: var(--accent);
   font-size: 14px;
@@ -66,6 +65,7 @@
   margin-bottom: 24px;
 }
 .card > a,
+.card > button,
 .partners a {
   padding: 14px 20px;
   border-radius: 12px;
@@ -74,6 +74,10 @@
   background: var(--accent);
   margin-top: auto;
   max-width: 100%;
+}
+.card > a:hover {
+  background: var(--accent);
+  text-decoration: underline;
 }
 .profileDetails {
   width: 100%;

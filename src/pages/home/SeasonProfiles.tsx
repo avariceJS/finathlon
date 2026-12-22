@@ -1,6 +1,11 @@
 import type { Olympiad } from '@/entities/olympiad'
 import { getRegistrationState } from '@/entities/olympiad/registration'
-import { allowedOnHome, getSeasonProfile, profiles } from '@/shared/config/home-season'
+import {
+  externalRegistrationOpen,
+  allowedOnHome,
+  getSeasonProfile,
+  profiles,
+} from '@/shared/config/home-season'
 import { sanitizeRichText } from '@/shared/lib/richText'
 import { Button } from '@/shared/ui/button/Button'
 import { Container } from '@/shared/ui/container/Container'
@@ -11,12 +16,14 @@ export function SeasonProfiles({
   olympiads,
   isLoading,
 }: {
-  olympiads: Olympiad[]
+  olympiads: Olympiad[] | null
   isLoading: boolean
 }) {
-  const published = olympiads.filter(
+  const published = (olympiads ?? []).filter(
     (item) => item.isPublished && item.status === 'published',
   )
+
+  const external = olympiads?.length === 0 && externalRegistrationOpen()
 
   return (
     <Container>
@@ -26,6 +33,15 @@ export function SeasonProfiles({
         aria-labelledby="season-profiles-heading"
       >
         <h2 id="season-profiles-heading">Профили олимпиады</h2>
+        {external && (
+          <p>
+            Анкеты и личный кабинет участника находятся на сайте олимпиады
+            olimp-test.ru.
+          </p>
+        )}
+        {!isLoading && !olympiads && (
+          <p role="alert">Не удалось загрузить профили. Обновите страницу.</p>
+        )}
         <div className={styles.grid}>
           {profiles.map(({ key, title, description, registration }) => {
             const matches = published.filter(
@@ -49,14 +65,16 @@ export function SeasonProfiles({
                     <div dangerouslySetInnerHTML={{ __html: details }} />
                   </details>
                 )}
-                {isLoading || (state && state !== 'open') ? (
+                {!external && state !== 'open' ? (
                   <>
                     <Button disabled>Зарегистрироваться</Button>
-                    {!isLoading && (
+                    {!isLoading && olympiads && (
                       <p>
                         {state === 'upcoming'
                           ? 'Регистрация ещё не открылась.'
-                          : 'Регистрация завершена.'}
+                          : state === 'closed' || !externalRegistrationOpen()
+                            ? 'Регистрация завершена.'
+                            : 'Регистрация по этому профилю пока недоступна.'}
                       </p>
                     )}
                   </>

@@ -65,13 +65,13 @@ async function mockApi(
     if (
       legacySchema &&
       table === 'olympiads' &&
-      url.searchParams.get('select') === 'format,registration_open'
+      url.searchParams.get('select') === 'format,registration_open,qualifying_closes_at,qualifying_results_published'
     ) {
       return route.fulfill({
         status: 400,
         json: {
           code: '42703',
-          message: 'column olympiads.format does not exist',
+          message: 'column olympiads.qualifying_closes_at does not exist',
         },
       })
     }

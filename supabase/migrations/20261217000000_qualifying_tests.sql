@@ -2,6 +2,7 @@
 -- already used them, because legacy IDs refer to a different entity.
 do $$
 begin
+  lock table public.olympiad_attempts in access exclusive mode;
   if exists (select 1 from public.olympiad_attempts) then
     raise exception 'Map legacy olympiad attempts to registrations before applying this migration';
   end if;
@@ -23,6 +24,9 @@ alter table public.olympiad_attempts
   add column correct_count integer,
   add column question_count integer,
   add column max_score numeric;
+
+create index olympiad_attempts_in_progress_idx
+  on public.olympiad_attempts (registration_id) where status = 'in_progress';
 
 alter table public.olympiad_attempt_questions
   add column question_type text not null,
@@ -109,7 +113,7 @@ begin
   end if;
 
   select * into registration from public.olympiad_registrations
-    where profile_id = p_profile_id and user_id = auth.uid() for update;
+    where profile_id = p_profile_id and user_id = auth.uid() and status = 'registered' for update;
   if not found then return jsonb_build_object('status', 'unregistered'); end if;
   select * into profile from public.olympiads where id = p_profile_id;
   select * into attempt from public.olympiad_attempts
@@ -257,7 +261,7 @@ language sql stable security definer set search_path = '' as $$
   from public.olympiad_registrations r
   join public.olympiad_attempts a on a.registration_id = r.id
   join public.olympiads p on p.id = r.profile_id
-  where r.user_id = auth.uid();
+  where r.user_id = auth.uid() and r.status = 'registered';
 $$;
 
 -- Only the application server can run a background batch.

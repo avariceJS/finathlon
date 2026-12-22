@@ -24,6 +24,10 @@ import {
   signInWithCredentials,
   useAuth,
 } from '@/shared/auth'
+import {
+  externalRegistrationOpen,
+  profiles as seasonProfiles,
+} from '@/shared/config/home-season'
 import { formatDateTime, todayLocalISODate } from '@/shared/lib/format'
 import { supabase } from '@/shared/supabase'
 import { Alert } from '@/shared/ui/alert/Alert'
@@ -87,6 +91,12 @@ export function RegistrationPage() {
     if (isReady && !isFormShown) setIsFormShown(true)
   }, [isReady, isFormShown])
 
+  const external =
+    isReady &&
+    !loadError &&
+    !requestedId &&
+    profiles.length === 0 &&
+    externalRegistrationOpen()
   let body
   if (!isReady) {
     body = <Spinner label="Загружаем форму регистрации..." />
@@ -102,6 +112,19 @@ export function RegistrationPage() {
         profile={requested}
         hasOtherOpen={openProfiles.length > 0}
       />
+    )
+  } else if (external) {
+    body = (
+      <div className={styles.notice}>
+        <div className={styles.noticeActions}>
+          {seasonProfiles.map(({ key, title, registration }) => (
+            <Button key={key} href={registration}>
+              {title}
+            </Button>
+          ))}
+        </div>
+        <a href="https://olimp-test.ru/">Войти в кабинет на olimp-test.ru</a>
+      </div>
     )
   } else if (openProfiles.length === 0) {
     body = <NoOpenProfilesNotice profiles={profiles} />
@@ -120,7 +143,11 @@ export function RegistrationPage() {
       <PageHeader
         eyebrow="Отборочное тестирование"
         title="Регистрация участника"
-        description="Выберите профиль олимпиады и заполните анкету. Если у вас ещё нет кабинета, создайте его при заполнении формы. После регистрации статус появится в кабинете."
+        description={
+          external
+            ? 'Выберите профиль. Анкета откроется на сайте олимпиады olimp-test.ru. Для участия в обоих профилях заполните две анкеты.'
+            : 'Для участия заполните отдельную анкету на каждый выбранный профиль.'
+        }
       />
       <Container className={styles.container}>{body}</Container>
     </PageLayout>
@@ -574,7 +601,8 @@ function RegistrationForm({
         </Button>
         <p className={styles.submitNote}>
           После регистрации откроется страница со статусом заявки. Если нужно
-          подтвердить почту, сайт предложит вернуться к анкете после подтверждения.
+          подтвердить почту, сайт предложит вернуться к анкете после
+          подтверждения.
         </p>
         <p className={styles.terms}>
           Отправляя форму, вы соглашаетесь с{' '}

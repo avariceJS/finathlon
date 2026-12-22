@@ -18,6 +18,11 @@ export const season = {
   },
 }
 
+// The organiser accepts applications through the last day in Moscow.
+export function externalRegistrationOpen() {
+  return Date.now() < Date.parse('2027-01-22T00:00:00+03:00')
+}
+
 export const profiles = [
   {
     key: 'finance',

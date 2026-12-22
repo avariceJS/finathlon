@@ -31,7 +31,7 @@ export function HomePage() {
     (item) =>
       item.isPublished && allowedOnHome(item.question + ' ' + item.answer),
   )
-  const olympiads = data.olympiads.filter(
+  const olympiads = (data.olympiads ?? []).filter(
     (item) =>
       !getSeasonProfile(item) &&
       allowedOnHome(

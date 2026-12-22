@@ -34,7 +34,9 @@ function mapOlympiad(row: OlympiadRow & { stage?: string }): Olympiad {
 export async function checkOlympiadSchema(): Promise<ApiResult<true>> {
   const { error } = await supabase
     .from('olympiads')
-    .select('format,registration_open')
+    .select(
+      'format,registration_open,qualifying_closes_at,qualifying_results_published',
+    )
     .limit(0)
   if (error)
     return fail(

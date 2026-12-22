@@ -76,6 +76,7 @@ test('the mobile documents menu opens nested sections and preserves older cards'
 })
 
 test('sign-in fits on a phone and opens the olympiad registration page', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-22T10:00:00Z'))
   await page.setViewportSize({ width: 320, height: 400 })
   await page.goto('/')
   await page.getByRole('button', { name: 'Войти', exact: true }).first().click()
@@ -85,7 +86,9 @@ test('sign-in fits on a phone and opens the olympiad registration page', async (
   await dialog.getByRole('tab', { name: 'Регистрация' }).click()
   await expect(page).toHaveURL('/registration')
   await expect(dialog).toHaveCount(0)
-  await expect(page.getByText('Сейчас нет открытой регистрации')).toBeVisible()
+  await expect(page.getByRole('link', {name:'Финансовая грамотность'})).toHaveAttribute('href','https://olimp-test.ru/olimpiada2026-2027/registration')
+  await expect(page.getByRole('link', {name:'Информатика и финтех'})).toHaveAttribute('href','https://olimp-test.ru/olimpiada2026-2027_2/registration')
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
 })
 
 test('only sections with usable files appear in the menu and the catalogue', async ({ page }) => {
@@ -95,7 +98,7 @@ test('only sections with usable files appear in the menu and the catalogue', asy
     route.fulfill({ json: [...fixture.documents,
       { id: '3', section_id: 'empty', title: 'Нет вложения', file_url: null },
       { id: '4', title: 'Нет адреса', file_url: '   ' },
-      { id: '5', title: 'Загруженный файл', file_path: 'file.pdf' },
+      { id: '5', title: 'Загруженный файл', category: 'general', file_path: 'file.pdf' },
     ] }))
   await page.goto('/documents#profile')
   await expect(page.getByText('Регламент первого профиля')).toBeVisible()

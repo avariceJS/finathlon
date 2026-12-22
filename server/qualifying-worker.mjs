@@ -17,6 +17,7 @@ export function startQualifyingWorker({
       for (let batch = 0; batch < 10 && !shutdown.signal.aborted; batch += 1) {
         const response = await fetchRequest(endpoint, {
           method: 'POST',
+          redirect: 'error',
           headers: {
             apikey: key,
             authorization: `Bearer ${key}`,
