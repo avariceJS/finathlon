@@ -31,3 +31,10 @@
   letter-spacing: 0.02em;
   color: inherit;
 }
+
+.olympiadImage {
+  display: block;
+  width: clamp(125px, 16vw, 174px);
+  height: auto;
+  max-width: 100%;
+}

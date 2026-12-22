@@ -648,3 +648,265 @@ for (const existingFormat of [false, true]) {
     }
   })
 }
+
+test('official qualifying tests pin versions, resume, score and close privately', async () => {
+  const db = new PGlite()
+  const secondProfile = '55555555-5555-4555-8555-555555555555'
+  const firstBank = '66666666-6666-4666-8666-666666666666'
+  const secondBank = '77777777-7777-4777-8777-777777777777'
+  const action = async (profile, operation, number = null, answer = null) =>
+    (
+      await asRole(
+        db,
+        'authenticated',
+        userId,
+        'select qualifying_test($1, $2, $3, $4) result',
+        [profile, operation, number, JSON.stringify(answer)],
+      )
+    ).rows[0].result
+  try {
+    await db.exec(`
+      create role anon; create role authenticated; create role service_role;
+      create schema auth;
+      create table auth.users (id uuid primary key, email text, raw_user_meta_data jsonb default '{}');
+      create function auth.uid() returns uuid language sql stable as
+        $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
+      grant usage on schema public, auth to anon, authenticated;
+    `)
+    await db.exec(
+      (await migration('20260514000000_init_schema')).replace(
+        'create extension if not exists pgcrypto;',
+        '',
+      ),
+    )
+    for (const name of [
+      '20261109130000_olympiads_and_profiles',
+      '20261117000000_harden_olympiads',
+      '20261121000000_question_banks',
+      '20261123120000_olympiad_registration',
+      '20261217000000_qualifying_tests',
+    ]) {
+      await db.exec(await migration(name))
+    }
+    await db.exec(`
+      insert into auth.users (id, email) values ('${userId}', 'test@example.test'), ('${otherId}', 'other@example.test');
+      insert into olympiads (id, slug, title, year, status, is_published, qualifying_closes_at)
+        values ('${eventId}', 'finance', 'Финансы', 2026, 'published', true, now() + interval '1 day'),
+          ('${secondProfile}', 'other', 'Другой профиль', 2026, 'published', true, now() + interval '1 day');
+      insert into olympiad_registrations (user_id, profile_id, email, first_name, last_name, form_data)
+        values ('${userId}', '${eventId}', 'test@example.test', 'Имя', 'Фамилия', '{"class_course":"9"}'),
+          ('${userId}', '${secondProfile}', 'test@example.test', 'Имя', 'Фамилия', '{"class_course":"11"}');
+      insert into question_banks (id, olympiad_id, grade_category)
+        values ('${firstBank}', '${eventId}', '8-9'), ('${secondBank}', '${secondProfile}', '10-11');
+    `)
+    const cases = [
+      ['single_choice', ['А', 'Б'], 1, [1]],
+      ['multiple_choice', ['А', 'Б', 'В'], [1, 3], [3, 1]],
+      ['short_answer', [], ['Счёт 1,5'], 'Счёт 1,5'],
+      [
+        'matching',
+        [
+          { left: 'А', right: 'I' },
+          { left: 'Б', right: 'II' },
+        ],
+        null,
+      ],
+      ['sequence', ['Первый', 'Второй'], null],
+    ]
+    for (const [index, [kind, options, correct]] of cases.entries()) {
+      const { rows } = await db.query(
+        'insert into question_bank_tasks (bank_id, task_number, question_type) values ($1,$2,$3) returning id',
+        [firstBank, index + 1, kind],
+      )
+      await db.query(
+        `insert into question_bank_variants (task_id, bank_id, row_number, question_text, options, correct_answer, points)
+        values ($1,$2,$3,'Исходный вопрос',$4,$5,2)`,
+        [
+          rows[0].id,
+          firstBank,
+          index + 1,
+          JSON.stringify(options),
+          JSON.stringify(correct),
+        ],
+      )
+    }
+    await db.exec(`
+      insert into question_bank_tasks (bank_id, task_number, question_type)
+        values ('${secondBank}', 1, 'short_answer');
+    `)
+    assert.equal((await action(secondProfile, 'open')).status, 'unavailable')
+    assert.equal(
+      (await db.query('select count(*)::int as count from olympiad_attempts'))
+        .rows[0].count,
+      0,
+    )
+    await db.exec(`
+      insert into question_bank_variants (task_id, bank_id, row_number, question_text, correct_answer, points)
+        select id, bank_id, 1, 'Вопрос второго профиля', '["ответ"]', 3
+        from question_bank_tasks where bank_id = '${secondBank}';
+    `)
+    await db.query("update olympiad_registrations set status = 'cancelled' where profile_id = $1", [eventId])
+    assert.equal((await action(eventId, 'open')).status, 'unregistered')
+    await db.query("update olympiad_registrations set status = 'registered' where profile_id = $1", [eventId])
+    const opened = await action(eventId, 'open')
+    assert.equal(opened.status, 'in_progress')
+    assert.deepEqual(
+      opened.questions.map((q) => q.number),
+      [1, 2, 3, 4, 5],
+    )
+    assert.deepEqual(Object.keys(opened.questions[0]).sort(), [
+      'answer',
+      'kind',
+      'number',
+      'options',
+      'prompt',
+    ])
+    assert.equal(
+      (await action(secondProfile, 'open')).questions[0].prompt,
+      'Вопрос второго профиля',
+    )
+    await db.exec(
+      "update question_bank_variants set question_text = 'Новая версия', correct_answer = '2' where bank_id = '" +
+        firstBank +
+        "' and row_number = 1",
+    )
+    assert.deepEqual(
+      (await action(eventId, 'open')).questions,
+      opened.questions,
+    )
+    assert.equal(
+      (await db.query('select count(*)::int as count from olympiad_attempts'))
+        .rows[0].count,
+      2,
+    )
+    assert.deepEqual(await action(eventId, 'finish'), {
+      status: 'missing',
+      numbers: [1, 2, 3, 4, 5],
+    })
+    await assert.rejects(action(eventId, 'save', 1, [3]), /invalid_test_answer/)
+    await action(eventId, 'save', 4, [1, 0])
+    assert.deepEqual(
+      (await action(eventId, 'open')).questions[3].answer,
+      [1, 0],
+    )
+    const match = opened.questions[3].options.map(
+      (q) =>
+        opened.questions[3].options.findIndex(
+          (o) => o.right === (q.left === 'А' ? 'I' : 'II'),
+        ) + 1,
+    )
+    const sequence = ['Первый', 'Второй'].map(
+      (value) => opened.questions[4].options.indexOf(value) + 1,
+    )
+    for (const [index, answer] of [
+      [1],
+      [3, 1],
+      'счёт 1,5',
+      match,
+      sequence,
+    ].entries()) {
+      assert.equal(
+        (await action(eventId, 'save', index + 1, answer)).status,
+        'saved',
+      )
+    }
+    assert.deepEqual(await action(eventId, 'finish'), { status: 'completed' })
+    assert.deepEqual(await action(eventId, 'save', 1, [2]), {
+      status: 'completed',
+    })
+    assert.deepEqual(
+      (
+        await asRole(
+          db,
+          'authenticated',
+          otherId,
+          "select qualifying_test($1, 'open') result",
+          [eventId],
+        )
+      ).rows[0].result,
+      { status: 'unregistered' },
+    )
+    assert.equal(
+      (
+        await asRole(
+          db,
+          'authenticated',
+          userId,
+          'select * from olympiad_attempt_questions',
+        )
+      ).rows.length,
+      0,
+    )
+    assert.equal(
+      (
+        await asRole(
+          db,
+          'authenticated',
+          userId,
+          'select * from qualifying_test_summaries()',
+        )
+      ).rows.find((r) => r.completed).score,
+      null,
+    )
+    await db.query("update olympiad_registrations set status = 'cancelled' where profile_id = $1", [secondProfile])
+    assert.equal((await action(secondProfile, 'save', 1, 'ответ')).status, 'unregistered')
+    await db.query("update olympiad_registrations set status = 'registered' where profile_id = $1", [secondProfile])
+    await action(secondProfile, 'save', 1, ' ответ')
+    await db.exec(
+      "update olympiads set qualifying_closes_at = now() - interval '1 second'",
+    )
+    const beforeReturn = await db.query(
+      'select count(*)::int as count from olympiad_attempts where status = $1',
+      ['in_progress'],
+    )
+    assert.equal(beforeReturn.rows[0].count, 1)
+    const close = 'select public.close_expired_qualifying_tests() as count'
+    await assert.rejects(
+      asRole(db, 'authenticated', userId, close),
+      /permission denied/,
+    )
+    assert.equal(
+      (await asRole(db, 'service_role', null, close)).rows[0].count,
+      1,
+    )
+    assert.equal(
+      (await asRole(db, 'service_role', null, close)).rows[0].count,
+      0,
+    )
+
+    assert.deepEqual(await action(secondProfile, 'open'), {
+      status: 'completed',
+    })
+    const grades = await db.query(
+      'select completion_reason, total_score::int, correct_count, answered_count from olympiad_attempts order by total_score desc',
+    )
+    assert.deepEqual(grades.rows, [
+      {
+        completion_reason: 'participant',
+        total_score: 8,
+        correct_count: 4,
+        answered_count: 5,
+      },
+      {
+        completion_reason: 'deadline',
+        total_score: 0,
+        correct_count: 0,
+        answered_count: 1,
+      },
+    ])
+    await db.exec(
+      "update olympiads set qualifying_results_published = true where id = '" +
+        eventId +
+        "'",
+    )
+    const published = await asRole(
+      db,
+      'authenticated',
+      userId,
+      'select score::int from qualifying_test_summaries() order by score nulls last',
+    )
+    assert.deepEqual(published.rows, [{ score: 8 }, { score: null }])
+  } finally {
+    await db.close()
+  }
+})

@@ -86,11 +86,16 @@ export function OlympiadsSection({ olympiads }: { olympiads: Olympiad[] }) {
                     Зарегистрироваться
                   </Button>
                 ) : (
-                  <p className={styles.notice}>
-                    {registration === 'upcoming'
-                      ? `Регистрация начнётся ${formatDate(olympiad.startDate)}`
-                      : 'Регистрация завершена'}
-                  </p>
+                  <>
+                    <Button type="button" fullWidth disabled>
+                      Зарегистрироваться
+                    </Button>
+                    <p className={styles.notice}>
+                      {registration === 'upcoming'
+                        ? `Регистрация начнётся ${formatDate(olympiad.startDate)}`
+                        : 'Регистрация завершена'}
+                    </p>
+                  </>
                 )}
               </article>
             )

@@ -61,7 +61,7 @@ function DocumentCard({ item }: { item: DocumentItem }) {
     <article className={cx(styles.card, item.source && styles[item.source])}>
       {item.source ? (
         <span className={styles.source}>
-          {item.source === 'olympiad' ? 'Финатлон' : 'РСОШ'}
+          {item.source === 'olympiad' ? 'Финатлон' : 'Нормативный документ'}
         </span>
       ) : null}
       <h3 className={styles.cardTitle}>{item.title}</h3>
@@ -87,9 +87,7 @@ function DocumentCard({ item }: { item: DocumentItem }) {
         >
           Открыть
         </Button>
-      ) : (
-        <span className={styles.muted}>Файл скоро появится</span>
-      )}
+      ) : null}
       {error ? <Alert variant="error">{error}</Alert> : null}
     </article>
   )
@@ -120,16 +118,15 @@ export function DocumentsPage() {
   useEffect(() => {
     let cancelled = false
     Promise.all([
-      documentsApi.listDocuments(),
-      documentSectionsApi.listDocumentSections(),
+      documentSectionsApi.publicCatalogue(),
       siteSettingsApi.fetchSiteSettings(),
     ])
-      .then(([docsRes, sectionsRes, settingsRes]) => {
+      .then(([catalogue, settingsRes]) => {
         if (cancelled) return
-        setDocuments(docsRes.data ?? [])
-        setSections(sectionsRes.data ?? [])
+        setDocuments(catalogue.data?.documents ?? [])
+        setSections(catalogue.data?.sections ?? [])
         if (settingsRes.data) setContacts(settingsRes.data.contacts)
-        setError(docsRes.error ?? sectionsRes.error)
+        setError(catalogue.error)
       })
       .catch((cause: unknown) => {
         if (!cancelled)
@@ -226,8 +223,13 @@ export function DocumentsPage() {
     <PageLayout header={<Header />} footer={<Footer contacts={contacts} />}>
       <PageHeader
         eyebrow="Документы"
-        title="Документация Финатлона"
-        description="Положения, регламенты и методические материалы для участников и наставников."
+        title="Документы Финатлона"
+        actions={
+          <Button to="/preparation" variant="secondary">
+            Материалы для подготовки
+          </Button>
+        }
+        description="Положения, регламенты и критерии по сезонам и профилям."
       />
       <Container>
         {error && (

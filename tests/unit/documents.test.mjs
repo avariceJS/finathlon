@@ -91,6 +91,35 @@ test('document rollout preserves old rows, seeds once and protects hierarchy and
       ).rows[0].public,
       false,
     )
+    const publicContent = await migration('20261220120000_public_content')
+    await db.exec(publicContent)
+    await db.exec(`
+      update news set is_published = false where slug = 'finatlon-meetup-2026';
+      update programs set description = 'Олимпиада объединяет старшеклассников, новая редакция' where slug = 'olympiad';
+    `)
+    const totals = async () =>
+      (await db.query(`
+        select (select count(*) from documents) as documents,
+               (select count(*) from partners) as partners,
+               (select count(*) from timeline_events) as events,
+               (select count(*) from news) as news
+      `)).rows
+    const seeded = await totals()
+    await db.exec(publicContent)
+    assert.deepEqual(await totals(), seeded)
+    assert.deepEqual(
+      (await db.query(`
+        select n.is_published, p.description
+        from news n cross join programs p
+        where n.slug = 'finatlon-meetup-2026' and p.slug = 'olympiad'
+      `)).rows,
+      [
+        {
+          is_published: false,
+          description: 'Олимпиада объединяет старшеклассников, новая редакция',
+        },
+      ],
+    )
     const {
       rows: [root],
     } = await db.query(

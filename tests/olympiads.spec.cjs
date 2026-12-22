@@ -65,13 +65,13 @@ async function mockApi(
     if (
       legacySchema &&
       table === 'olympiads' &&
-      url.searchParams.get('select') === 'format,registration_open'
+      url.searchParams.get('select') === 'format,registration_open,qualifying_closes_at,qualifying_results_published'
     ) {
       return route.fulfill({
         status: 400,
         json: {
           code: '42703',
-          message: 'column olympiads.format does not exist',
+          message: 'column olympiads.qualifying_closes_at does not exist',
         },
       })
     }
@@ -118,16 +118,23 @@ for (const width of [320, 390, 768]) {
       ],
     })
     await page.goto('/')
-    const section = page.getByRole('region', { name: 'Олимпиады и профили' })
-    await expect(section.getByText(base.title)).toBeVisible()
+    const section = page.locator('#season-profiles')
+    const card = section.getByRole('article').filter({
+      has: page.getByRole('heading', { name: base.profile_title, exact: true }),
+    })
+    await expect(card).toBeVisible()
+    await expect(section.getByRole('article')).toHaveCount(2)
+    await expect(
+      section.getByRole('heading', { name: 'Информатика и финтех', exact: true }),
+    ).toBeVisible()
     await expect(page.getByText('Скрытый черновик')).toHaveCount(0)
     await expect(page.getByText('Скрытая олимпиада')).toHaveCount(0)
-    await section.getByText('Подробнее об олимпиаде').click()
+    await card.getByText('Подробнее об олимпиаде').click()
     await expect(
-      section.getByText('Условия участия', { exact: true }),
+      card.getByText('Условия участия', { exact: true }),
     ).toBeVisible()
-    await expect(section.locator('img')).toHaveCount(0)
-    await expect(section.getByText('Вредная ссылка')).not.toHaveAttribute(
+    await expect(card.locator('img')).toHaveCount(0)
+    await expect(card.getByText('Вредная ссылка')).not.toHaveAttribute(
       'href',
     )
     expect(await page.evaluate(() => window.__xss)).toBeUndefined()
@@ -139,7 +146,9 @@ for (const width of [320, 390, 768]) {
         path: testInfo.outputPath('olympiads-390.png'),
         fullPage: true,
       })
-    await section.getByRole('link', { name: 'Зарегистрироваться' }).click()
+    await card.getByRole('link', {
+      name: `Зарегистрироваться — ${base.profile_title}`,
+    }).click()
     await expect(page).toHaveURL(`/registration?profile=${eventId}`)
     await expect(
       page.getByRole('heading', { name: 'Регистрация участника' }),
@@ -373,6 +382,8 @@ test('new participant can register and open the cabinet after signup', async ({
     user: participant,
   }
   const submissions = []
+  let answer = null
+  let completed = false
   await page.route('https://example.supabase.co/**', async (route) => {
     const request = route.request()
     const url = new URL(request.url())
@@ -385,6 +396,49 @@ test('new participant can register and open the cabinet after signup', async ({
     }
     if (url.pathname === '/auth/v1/user')
       return route.fulfill({ json: participant })
+    if (resource === 'qualifying_test_summaries') {
+      return route.fulfill({
+        json: completed
+          ? [
+              {
+                registration_id: 'test-registration',
+                completed: true,
+                score: null,
+              },
+            ]
+          : [],
+      })
+    }
+    if (resource === 'qualifying_test') {
+      const body = request.postDataJSON()
+      expect(body.p_profile_id).toBe(eventId)
+      if (body.p_action === 'save') {
+        answer = body.p_answer
+        return route.fulfill({ json: { status: 'saved' } })
+      }
+      if (body.p_action === 'finish') {
+        expect(answer).toEqual([1])
+        completed = true
+      }
+      return route.fulfill({
+        json: completed
+          ? { status: 'completed' }
+          : {
+              status: 'in_progress',
+              deadline: new Date(Date.now() + 600000).toISOString(),
+              serverTime: new Date().toISOString(),
+              questions: [
+                {
+                  number: 1,
+                  prompt: 'Учебный вопрос',
+                  kind: 'single_choice',
+                  options: ['Первый', 'Второй'],
+                  answer,
+                },
+              ],
+            },
+      })
+    }
     if (resource === 'register_for_olympiad_profile') {
       submissions.push(request.postDataJSON())
       return route.fulfill({ json: 'test-registration' })
@@ -454,20 +508,33 @@ test('new participant can register and open the cabinet after signup', async ({
   await page
     .getByRole('button', { name: 'Зарегистрироваться на олимпиаду' })
     .click()
-  await expect(page.getByText('Вы зарегистрированы на профиль')).toBeVisible()
+  await expect(page.getByText('Учебный вопрос')).toBeVisible()
+  await page.getByRole('button', { name: 'Завершить тестирование' }).click()
+  await expect(page.getByText('Заполните это задание.')).toBeVisible()
+  await page.getByRole('radio', { name: 'Первый' }).check()
+  await expect(
+    page.getByText('Ответы сохранены', { exact: true }),
+  ).toBeVisible()
+  await page.reload()
+  await expect(page.getByRole('radio', { name: 'Первый' })).toBeChecked()
+  await page.getByRole('button', { name: 'Завершить тестирование' }).click()
+  await page.getByRole('button', { name: 'Подтвердить отправку' }).click()
+  await expect(
+    page.getByText('Тестирование завершено', { exact: true }),
+  ).toBeVisible()
   expect(submissions).toHaveLength(1)
   expect(submissions[0]).toMatchObject({
     p_profile_id: eventId,
     p_form: { first_name: 'Иван', is_rural: false },
   })
   await page
-    .getByRole('link', { name: 'В личный кабинет', exact: true })
+    .getByRole('link', { name: 'Перейти в личный кабинет', exact: true })
     .click()
   await expect(
     page.getByRole('heading', { name: 'Мои профили олимпиады' }),
   ).toBeVisible()
   await expect(
-    page.getByRole('link', { name: 'Статус регистрации' }),
+    page.getByRole('link', { name: 'Статус тестирования' }),
   ).toBeVisible()
 })
 

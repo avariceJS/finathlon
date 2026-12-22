@@ -1,3 +1,4 @@
+import { Link } from 'react-router'
 import type { AboutSetting } from '@/shared/api'
 import { Section } from '@/shared/ui/section/Section'
 
@@ -16,6 +17,9 @@ export function AboutSection({ about }: AboutSectionProps) {
             {paragraph}
           </p>
         ))}
+        <Link to="/about" className={styles.more}>
+          Подробнее о проекте →
+        </Link>
       </div>
     </Section>
   )

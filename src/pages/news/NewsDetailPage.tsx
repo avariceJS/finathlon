@@ -2,11 +2,7 @@ import { useEffect, useState } from 'react'
 import { useParams, Link } from 'react-router'
 
 import type { NewsArticle } from '@/entities/news'
-import {
-  newsApi,
-  siteSettingsApi,
-  type ContactsSetting,
-} from '@/shared/api'
+import { newsApi, siteSettingsApi, type ContactsSetting } from '@/shared/api'
 import { DEFAULT_CONTACTS_SETTING } from '@/shared/api/site-settings'
 import { formatDate } from '@/shared/lib/format'
 import { Alert } from '@/shared/ui/alert/Alert'
@@ -19,6 +15,19 @@ import { Footer } from '@/widgets/footer'
 import { Header } from '@/widgets/header'
 
 import styles from './NewsDetailPage.module.css'
+
+function NewsParagraph({ text }: { text: string }) {
+  const match = text.match(
+    /^Смотреть видео на Rutube:\s*(https:\/\/rutube\.ru\/(?:video|play\/embed)\/\S+)$/i,
+  )
+  if (match)
+    return (
+      <Button href={match[1]} target="_blank" rel="noopener noreferrer">
+        Смотреть на Rutube
+      </Button>
+    )
+  return <p>{text}</p>
+}
 
 export function NewsDetailPage() {
   const { slug } = useParams()
@@ -93,7 +102,11 @@ export function NewsDetailPage() {
 
             {article.coverUrl ? (
               <img
+                key={article.coverUrl}
                 src={article.coverUrl}
+                onError={(event) => {
+                  event.currentTarget.hidden = true
+                }}
                 alt=""
                 className={styles.cover}
               />
@@ -101,11 +114,37 @@ export function NewsDetailPage() {
 
             {article.content ? (
               <div className={styles.body}>
-                {article.content.split(/\n\n+/).map((paragraph, index) => (
-                  <p key={index}>{paragraph}</p>
-                ))}
+                {article.content
+                  .split(/\n\n+/)
+                  .map((p) => p.trim())
+                  .filter(
+                    (p, i) => p && (i !== 0 || p !== article.summary.trim()),
+                  )
+                  .map((text, index) => (
+                    <NewsParagraph key={index} text={text} />
+                  ))}
               </div>
             ) : null}
+            {article.slug === 'olympiad-results-21' && (
+              <Button to="/results">Списки победителей и призёров</Button>
+            )}
+            {article.slug === 'finatlon-meetup-2026' && (
+              <Button to="/events/meetup">О программе MeetUp</Button>
+            )}
+            {article.slug === 'forum-final-2026' && (
+              <Button to="/news/forum-results-2026">Итоги IX форума</Button>
+            )}
+            {article.slug === 'forum-results-2026' && (
+              <Button to="/events/forum">О форуме</Button>
+            )}
+            {[
+              'olympiad-extension-2026',
+              'finatlon-otkryvaet-registratsiyu-2026',
+            ].includes(article.slug) && (
+              <Button to="/how-to-participate">
+                Как участвовать в олимпиаде
+              </Button>
+            )}
           </article>
         )}
       </Container>

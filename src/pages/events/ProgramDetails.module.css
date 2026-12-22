@@ -1,0 +1,28 @@
+.card {
+  display: grid;
+  gap: 20px;
+  max-width: 920px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+.card ul {
+  padding-left: 20px;
+  list-style: disc;
+}
+.card li::marker {
+  color: var(--color-primary);
+}
+.photos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 16px;
+}
+.photos img {
+  width: 100%;
+  border-radius: 12px;
+}
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}

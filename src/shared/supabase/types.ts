@@ -1,4 +1,8 @@
 import type {
+  QualifyingResponse,
+  QualifyingSummary,
+} from '@/entities/olympiad/qualifying'
+import type {
   DemoAttempt,
   DemoImportReport,
   DemoQuestion,
@@ -225,6 +229,8 @@ export type OlympiadRow = {
   status: 'draft' | 'published' | 'completed' | 'archived'
   start_date: string | null
   end_date: string | null
+  qualifying_closes_at: string | null
+  qualifying_results_published: boolean
   max_participants: number | null
   is_published: boolean
   rich_content: string | null
@@ -415,6 +421,19 @@ export type Database = {
       olympiad_profile_is_open: {
         Args: { p_profile_id: string }
         Returns: boolean
+      }
+      qualifying_test: {
+        Args: {
+          p_profile_id: string
+          p_action: string
+          p_number?: number
+          p_answer?: Json
+        }
+        Returns: QualifyingResponse
+      }
+      qualifying_test_summaries: {
+        Args: Record<never, never>
+        Returns: QualifyingSummary[]
       }
       register_for_olympiad_profile: {
         Args: { p_profile_id: string; p_form: Json }

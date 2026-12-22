@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, NavLink, useNavigate } from 'react-router'
 
 import { AuthModal } from '@/features/AuthModal'
+import { DEFAULT_CONTACTS_SETTING } from '@/shared/api/site-settings'
 import { useAuth } from '@/shared/auth'
 import { SITE_NAVIGATION } from '@/shared/config/navigation'
 import { cx } from '@/shared/lib/classNames'
@@ -11,6 +12,8 @@ import { Logo } from '@/shared/ui/logo/Logo'
 
 import { HeaderDropdown } from './HeaderDropdown'
 import styles from './Header.module.css'
+
+const { phone, email, address } = DEFAULT_CONTACTS_SETTING
 
 type HeaderProps = {
   variant?: 'public' | 'account' | 'admin'
@@ -48,9 +51,22 @@ export function Header({ variant = 'public' }: HeaderProps) {
   return (
     <>
       <header className={cx(styles.header, styles[variant])}>
+        {variant === 'public' && (
+          <div className={styles.contactBar}>
+            <Container className={styles.contacts}>
+              <a href={`tel:${phone.replace(/[^+\d]/g, '')}`}>{phone}</a>
+              <a href={`mailto:${email}`}>{email}</a>
+              <span className={styles.address}>{address}</span>
+              <div className={styles.socialLinks}>
+                <a href="https://vk.ru/finatlon">ВКонтакте</a>
+                <a href="https://t.me/finatlonn">Telegram</a>
+              </div>
+            </Container>
+          </div>
+        )}
         <Container className={styles.inner}>
           <div className={styles.left}>
-            <Logo />
+            <Logo olympiadOn={variant === 'public' ? 'light' : undefined} />
           </div>
 
           <nav

@@ -11,7 +11,6 @@ import {
 import { DEFAULT_CONTACTS_SETTING } from '@/shared/api/site-settings'
 import { Alert } from '@/shared/ui/alert/Alert'
 import { Container } from '@/shared/ui/container/Container'
-import { EmptyState } from '@/shared/ui/empty-state/EmptyState'
 import { PageHeader } from '@/shared/ui/page-header/PageHeader'
 import { PageLayout } from '@/shared/ui/page-layout/PageLayout'
 import { Section } from '@/shared/ui/section/Section'
@@ -65,6 +64,21 @@ export function PartnersPage() {
     }
   }, [])
 
+  const isMedia = (item: Partner) =>
+    /^информационный партнёр/i.test(item.description)
+  const groups = [
+    { id: 'organizers', title: 'Организаторы', items: organizers },
+    {
+      id: 'media',
+      title: 'Информационные партнёры',
+      items: partners.filter(isMedia),
+    },
+    {
+      id: 'partners',
+      title: 'Партнёры',
+      items: partners.filter((item) => !isMedia(item)),
+    },
+  ].filter((group) => group.items.length)
   return (
     <PageLayout header={<Header />} footer={<Footer contacts={contacts} />}>
       <PageHeader
@@ -87,53 +101,53 @@ export function PartnersPage() {
         </Container>
       ) : (
         <>
-          <Section
-            title="Организаторы"
-            description="Команды, обеспечивающие подготовку и проведение мероприятий."
-          >
-            {organizers.length === 0 ? (
-              <EmptyState title="Список организаторов пока пуст" />
-            ) : (
+          <Container>
+            <nav aria-label="На странице" className={styles.index}>
+              {groups.map((group) => (
+                <a key={group.id} href={'#' + group.id}>
+                  {group.title}
+                </a>
+              ))}
+              {council.length > 0 && (
+                <a href="#council">Попечительский совет</a>
+              )}
+              <a href="/documents#olympiad-2026-2027">
+                Организаторы в регионах
+              </a>
+            </nav>
+          </Container>
+          {groups.map((group) => (
+            <Section
+              key={group.id}
+              id={group.id}
+              title={group.title}
+              className={styles.group}
+            >
               <div className={styles.partnersGrid}>
-                {organizers.map((item) => (
+                {group.items.map((item) => (
                   <PartnerCard key={item.id} partner={item} />
                 ))}
               </div>
-            )}
-          </Section>
-
-          <Section
-            title="Партнёры"
-            description="Компании и организации, поддерживающие проект."
-          >
-            {partners.length === 0 ? (
-              <EmptyState title="Список партнёров пока пуст" />
-            ) : (
-              <div className={styles.partnersGrid}>
-                {partners.map((item) => (
-                  <PartnerCard key={item.id} partner={item} />
-                ))}
-              </div>
-            )}
-          </Section>
-
-          <Section
-            title="Попечительский совет"
-            description="Эксперты, формирующие методическую и научную основу проекта."
-          >
-            {council.length === 0 ? (
-              <EmptyState title="Информация о совете появится позже" />
-            ) : (
+            </Section>
+          ))}
+          {council.length > 0 && (
+            <Section
+              id="council"
+              className={styles.group}
+              title="Попечительский совет"
+            >
               <div className={styles.councilGrid}>
                 {council.map((member) => (
                   <article key={member.id} className={styles.councilCard}>
-                    <div className={styles.photo}>
-                      {member.photoUrl ? (
-                        <img src={member.photoUrl} alt={member.fullName} />
-                      ) : (
-                        <span>{initials(member.fullName)}</span>
-                      )}
-                    </div>
+                    {member.photoUrl && (
+                      <div className={styles.photo}>
+                        <img
+                          loading="lazy"
+                          src={member.photoUrl}
+                          alt={member.fullName}
+                        />
+                      </div>
+                    )}
                     <h3 className={styles.councilName}>{member.fullName}</h3>
                     {member.title ? (
                       <p className={styles.councilTitle}>{member.title}</p>
@@ -144,8 +158,8 @@ export function PartnersPage() {
                   </article>
                 ))}
               </div>
-            )}
-          </Section>
+            </Section>
+          )}
         </>
       )}
     </PageLayout>
@@ -155,13 +169,11 @@ export function PartnersPage() {
 function PartnerCard({ partner }: { partner: Partner }) {
   const card = (
     <article className={styles.partnerCard}>
-      <div className={styles.partnerLogo}>
-        {partner.logoUrl ? (
-          <img src={partner.logoUrl} alt={partner.name} />
-        ) : (
-          <span>{initials(partner.name)}</span>
-        )}
-      </div>
+      {partner.logoUrl && (
+        <div className={styles.partnerLogo}>
+          <img loading="lazy" src={partner.logoUrl} alt="" />
+        </div>
+      )}
       <h3 className={styles.partnerName}>{partner.name}</h3>
       {partner.description ? (
         <p className={styles.partnerDescription}>{partner.description}</p>
@@ -182,13 +194,4 @@ function PartnerCard({ partner }: { partner: Partner }) {
     )
   }
   return card
-}
-
-function initials(value: string): string {
-  return value
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((word) => word[0]?.toUpperCase() ?? '')
-    .join('')
 }

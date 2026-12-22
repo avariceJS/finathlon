@@ -12,9 +12,9 @@ function SectionLinks({ onNavigate }: { onNavigate: () => void }) {
   useEffect(() => {
     let cancelled = false
     documentSectionsApi
-      .listDocumentSections()
+      .publicCatalogue()
       .then((result) => {
-        if (!cancelled) setSections(result.data ?? [])
+        if (!cancelled) setSections(result.data?.sections ?? [])
       })
       .catch(() => {
         if (!cancelled) setSections([])

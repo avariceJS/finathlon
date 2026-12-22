@@ -2,18 +2,12 @@ import { useEffect, useState } from 'react'
 
 import type { FaqEntry } from '@/entities/faq'
 import type { NewsArticle } from '@/entities/news'
-import type { Program } from '@/entities/program'
-import type { StatItem } from '@/entities/stat'
-import type { TimelineEvent } from '@/entities/timeline'
 import type { Olympiad } from '@/entities/olympiad'
 import {
   faqsApi,
   newsApi,
   olympiadsApi,
-  programsApi,
   siteSettingsApi,
-  statsApi,
-  timelineApi,
   type AboutSetting,
   type ContactsSetting,
   type HeroSetting,
@@ -28,12 +22,9 @@ export type HomePageData = {
   hero: HeroSetting
   about: AboutSetting
   contacts: ContactsSetting
-  programs: Program[]
-  stats: StatItem[]
-  timeline: TimelineEvent[]
   faqs: FaqEntry[]
   news: NewsArticle[]
-  olympiads: Olympiad[]
+  olympiads: Olympiad[] | null
 }
 
 type State = {
@@ -46,12 +37,9 @@ const EMPTY_DATA: HomePageData = {
   hero: DEFAULT_HERO_SETTING,
   about: DEFAULT_ABOUT_SETTING,
   contacts: DEFAULT_CONTACTS_SETTING,
-  programs: [],
-  stats: [],
-  timeline: [],
   faqs: [],
   news: [],
-  olympiads: [],
+  olympiads: null,
 }
 
 export function useHomeData(): State {
@@ -66,51 +54,32 @@ export function useHomeData(): State {
 
     Promise.all([
       siteSettingsApi.fetchSiteSettings(),
-      programsApi.listPrograms(),
-      statsApi.listStats(),
-      timelineApi.listTimeline(),
       faqsApi.listFaqs(),
       newsApi.listNews({ limit: 6 }),
       olympiadsApi.listOlympiads({ includeUnpublished: false }),
     ])
-      .then(
-        ([
-          settingsRes,
-          programsRes,
-          statsRes,
-          timelineRes,
-          faqsRes,
-          newsRes,
-          olympiadsRes,
-        ]) => {
-          if (cancelled) return
-          const firstError =
-            settingsRes.error ??
-            programsRes.error ??
-            statsRes.error ??
-            timelineRes.error ??
-            faqsRes.error ??
-            newsRes.error ??
-            olympiadsRes.error ??
-            null
+      .then(([settingsRes, faqsRes, newsRes, olympiadsRes]) => {
+        if (cancelled) return
+        const firstError =
+          settingsRes.error ??
+          faqsRes.error ??
+          newsRes.error ??
+          olympiadsRes.error ??
+          null
 
-          setState({
-            data: {
-              hero: settingsRes.data?.hero ?? DEFAULT_HERO_SETTING,
-              about: settingsRes.data?.about ?? DEFAULT_ABOUT_SETTING,
-              contacts: settingsRes.data?.contacts ?? DEFAULT_CONTACTS_SETTING,
-              programs: programsRes.data ?? [],
-              stats: statsRes.data ?? [],
-              timeline: timelineRes.data ?? [],
-              faqs: faqsRes.data ?? [],
-              news: newsRes.data ?? [],
-              olympiads: olympiadsRes.data ?? [],
-            },
-            isLoading: false,
-            error: firstError,
-          })
-        },
-      )
+        setState({
+          data: {
+            hero: settingsRes.data?.hero ?? DEFAULT_HERO_SETTING,
+            about: settingsRes.data?.about ?? DEFAULT_ABOUT_SETTING,
+            contacts: settingsRes.data?.contacts ?? DEFAULT_CONTACTS_SETTING,
+            faqs: faqsRes.data ?? [],
+            news: newsRes.data ?? [],
+            olympiads: olympiadsRes.data,
+          },
+          isLoading: false,
+          error: firstError,
+        })
+      })
       .catch((err: unknown) => {
         if (cancelled) return
         const message = err instanceof Error ? err.message : String(err)

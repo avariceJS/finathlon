@@ -48,10 +48,17 @@
 
 .cover {
   width: 100%;
+  max-height: 520px;
+  object-fit: contain;
   border-radius: 20px;
 }
 
+.cover[hidden] {
+  display: none;
+}
+
 .body {
+  overflow-wrap: anywhere;
   display: flex;
   flex-direction: column;
   gap: 16px;

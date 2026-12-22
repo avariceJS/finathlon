@@ -1,0 +1,187 @@
+.block,
+.partners {
+  scroll-margin-top: 150px;
+  overflow-wrap: anywhere;
+}
+.block h2,
+.partners h2 {
+  font-size: clamp(26px, 3vw, 36px);
+  line-height: 1.15;
+  letter-spacing: -0.035em;
+  margin-bottom: 20px;
+}
+.block p,
+.partners p {
+  color: #475569;
+  line-height: 1.6;
+  margin: 10px 0;
+  max-width: 84ch;
+}
+.block a,
+.partners a {
+  color: #234fba;
+  font-weight: 650;
+}
+.block a:hover,
+.partners a:hover {
+  text-decoration: underline;
+}
+.grid,
+.steps {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+.card,
+.steps li {
+  --accent: #c8102e;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  border-radius: 20px;
+  padding: clamp(20px, 2.4vw, 32px);
+  background: #fdecee;
+  border: 1px solid #f6dce1;
+}
+.card:nth-child(2) {
+  --accent: #245fd3;
+  background: #e8f0fe;
+  border-color: #dbe6fa;
+}
+.steps li::before {
+  color: var(--accent);
+  font-size: 14px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-weight: 700;
+  margin-bottom: 18px;
+}
+.card h3 {
+  font-size: clamp(22px, 2.1vw, 29px);
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+}
+.card p {
+  margin-bottom: 24px;
+}
+.card > a,
+.card > button,
+.partners a {
+  padding: 14px 20px;
+  border-radius: 12px;
+  text-align: center;
+  color: white;
+  background: var(--accent);
+  margin-top: auto;
+  max-width: 100%;
+}
+.card > a:hover {
+  background: var(--accent);
+  text-decoration: underline;
+}
+.profileDetails {
+  width: 100%;
+  min-width: 0;
+  margin-bottom: 20px;
+}
+
+.profileDetails summary {
+  cursor: pointer;
+  font-weight: 650;
+}
+.practice section {
+  scroll-margin-top: 150px;
+  padding-block: 44px;
+}
+.practice h2 {
+  font-size: clamp(23px, 2.45vw, 33px);
+}
+.steps {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  counter-reset: step;
+}
+.steps li {
+  background: white;
+  border-color: #e3e7ef;
+  counter-increment: step;
+}
+.steps li::before {
+  content: counter(step, decimal-leading-zero);
+}
+.steps h3 {
+  font-size: 22px;
+  letter-spacing: -0.025em;
+}
+.steps a {
+  margin-top: auto;
+}
+.partners,
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.partners {
+  background: #101c3b;
+  color: white;
+  padding: clamp(22px, 3vw, 40px);
+  border-radius: 22px;
+  margin: 44px 0;
+}
+.partners h2,
+.row h2 {
+  margin: 0;
+}
+.partners p {
+  color: #dde7ff;
+  max-width: 62ch;
+  margin-bottom: 0;
+}
+.partners a {
+  margin: 0;
+  background: white;
+  color: #101c3b;
+}
+.row {
+  margin: 38px 0 16px;
+}
+.story {
+  display: block;
+  border-top: 1px solid #d6deeb;
+  padding: 18px 0;
+}
+@media (max-width: 960px) {
+  .steps {
+    grid-template-columns: 1fr;
+  }
+  .practice section {
+    padding-block: 32px;
+  }
+  .partners {
+    margin: 32px 0;
+  }
+}
+@media (max-width: 720px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+  .card > a,
+  .partners a {
+    width: 100%;
+    padding-inline: 10px;
+    font-size: 15px;
+  }
+  .block,
+  .practice section {
+    scroll-margin-top: 180px;
+  }
+}
+
+main.main {
+  min-height: 0;
+}

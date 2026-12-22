@@ -1,3 +1,6 @@
+import { safeDocumentLink } from '@/entities/document/link'
+import type { DocumentItem } from '@/entities/document'
+import { listDocuments } from './documents'
 import { supabase } from '@/shared/supabase'
 import type { DocumentSectionRow } from '@/shared/supabase'
 
@@ -39,6 +42,40 @@ export async function listDocumentSections(
   const { data, error } = await query
   if (error) return fail(error)
   return ok((data ?? []).map(mapSection))
+}
+
+// The catalogue and its menu must show the same branches, including parents
+// whose only downloadable material belongs to a nested profile.
+export async function publicCatalogue(): Promise<
+  ApiResult<{
+    documents: DocumentItem[]
+    sections: DocumentSection[]
+  }>
+> {
+  const [files, tree] = await Promise.all([
+    listDocuments(),
+    listDocumentSections(),
+  ])
+  if (!files.data || !tree.data) return fail(files.error ?? tree.error)
+
+  const documents = files.data.filter(
+    (item) => item.filePath || safeDocumentLink(item.fileUrl),
+  )
+  const parents = new Map(
+    tree.data.map((section) => [section.id, section.parentId]),
+  )
+  const visible = new Set<string>()
+  for (const item of documents) {
+    let id = item.sectionId
+    while (id && !visible.has(id)) {
+      visible.add(id)
+      id = parents.get(id) ?? null
+    }
+  }
+  return ok({
+    documents,
+    sections: tree.data.filter((section) => visible.has(section.id)),
+  })
 }
 
 export async function createDocumentSection(

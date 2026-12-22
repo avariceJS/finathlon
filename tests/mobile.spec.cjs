@@ -76,6 +76,7 @@ test('the mobile documents menu opens nested sections and preserves older cards'
 })
 
 test('sign-in fits on a phone and opens the olympiad registration page', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-22T10:00:00Z'))
   await page.setViewportSize({ width: 320, height: 400 })
   await page.goto('/')
   await page.getByRole('button', { name: 'Войти', exact: true }).first().click()
@@ -85,5 +86,70 @@ test('sign-in fits on a phone and opens the olympiad registration page', async (
   await dialog.getByRole('tab', { name: 'Регистрация' }).click()
   await expect(page).toHaveURL('/registration')
   await expect(dialog).toHaveCount(0)
-  await expect(page.getByText('Сейчас нет открытой регистрации')).toBeVisible()
+  await expect(page.getByRole('link', {name:'Финансовая грамотность'})).toHaveAttribute('href','https://olimp-test.ru/olimpiada2026-2027/registration')
+  await expect(page.getByRole('link', {name:'Информатика и финтех'})).toHaveAttribute('href','https://olimp-test.ru/olimpiada2026-2027_2/registration')
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
 })
+
+test('only sections with usable files appear in the menu and the catalogue', async ({ page }) => {
+  await page.route('https://example.supabase.co/rest/v1/document_sections*', route =>
+    route.fulfill({ json: [...documentSections, { id: 'empty', title: 'Пустая папка', slug: 'empty', parent_id: 'season' }] }))
+  await page.route('https://example.supabase.co/rest/v1/documents*', route =>
+    route.fulfill({ json: [...fixture.documents,
+      { id: '3', section_id: 'empty', title: 'Нет вложения', file_url: null },
+      { id: '4', title: 'Нет адреса', file_url: '   ' },
+      { id: '5', title: 'Загруженный файл', category: 'general', file_path: 'file.pdf' },
+    ] }))
+  await page.goto('/documents#profile')
+  await expect(page.getByText('Регламент первого профиля')).toBeVisible()
+  await expect(page.getByText('Загруженный файл')).toBeVisible()
+  await expect(page.getByText(/Пустая папка|Нет вложения|Нет адреса|Файл скоро/)).toHaveCount(0)
+  await page.getByRole('button', { name: 'Разделы документов' }).click()
+  await expect(page.getByRole('link', { name: 'Первый профиль' })).toBeVisible()
+  await expect(page.getByText('Пустая папка')).toHaveCount(0)
+})
+
+test('program links have distinct details and a route back to the catalogue', async ({ page }) => {
+  await page.route('https://example.supabase.co/rest/v1/programs*', route =>
+    route.fulfill({ json: ['olympiad', 'forum'].map(slug => ({
+      ...fixture.programs[0], id: slug, title: slug, slug, cta_href: '/events/' + slug,
+    })) }))
+  await page.goto('/events')
+  await page.locator('a[href="/events/olympiad"]').click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('olympiad')
+  await page.getByRole('link', { name: 'Все мероприятия' }).click()
+  await page.locator('a[href="/events/forum"]').click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('forum')
+  await page.goto('/events/unknown')
+  await expect(page.getByText('Мероприятие не найдено')).toBeVisible()
+})
+
+test('news removes a repeated lead and makes a Rutube address clickable', async ({ page }) => {
+  const url = 'https://rutube.ru/video/abc/'
+  const article = { ...fixture.news[0], content: fixture.news[0].summary + '\n\nСмотреть видео на Rutube: ' + url }
+  await page.route('https://example.supabase.co/rest/v1/news*', route =>
+    route.fulfill({ json: [article] }))
+  await page.goto('/news/test-news')
+  await expect(page.getByText(article.summary)).toHaveCount(1)
+  await expect(page.getByRole('link', { name: 'Смотреть на Rutube' })).toHaveAttribute('href', url)
+})
+
+for (const width of [320, 390, 768, 1440]) {
+  test('public resources are reachable through the footer at ' + width + 'px', async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 })
+    await page.goto('/')
+    for (const [path, heading] of [
+      ['/how-to-participate', 'Как участвовать в олимпиаде'],
+      ['/preparation', 'Подготовка к олимпиаде'],
+      ['/results', 'Результаты олимпиады'],
+      ['/about', 'О проекте'],
+    ]) {
+      await page.locator('footer a[href="' + path + '"]').click()
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText(heading)
+      await expect(page.getByRole('heading', { level: 1 })).toBeInViewport()
+      await expect(page.locator('main a').first()).toBeVisible()
+      await expect(page.locator('footer a[href="/documents"]')).toHaveCount(1)
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
+    }
+  })
+}

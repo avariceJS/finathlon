@@ -30,27 +30,39 @@ export function OlympiadsSection({ registrations }: OlympiadsSectionProps) {
       </header>
 
       <div className={styles.grid}>
-        {registrations.map(({ id, profileId, createdAt, profile }) => (
-          <article key={id} className={styles.card}>
-            {profile ? (
-              <span className={styles.season}>{profile.season}</span>
-            ) : null}
-            <h3 className={styles.profileTitle}>
-              {profile?.profileTitle ?? 'Профиль олимпиады'}
-            </h3>
-            {profile ? (
-              <p className={styles.olympiad}>{profile.olympiadTitle}</p>
-            ) : null}
-            <p className={styles.meta}>
-              Дата регистрации: {formatDate(createdAt)}
-            </p>
-            <div className={styles.actions}>
-              <Button size="sm" to={`/testing/${profileId}`}>
-                Статус регистрации
-              </Button>
-            </div>
-          </article>
-        ))}
+        {registrations.map(
+          ({ id, profileId, createdAt, profile, qualifying }) => (
+            <article key={id} className={styles.card}>
+              {profile ? (
+                <span className={styles.season}>{profile.season}</span>
+              ) : null}
+              <h3 className={styles.profileTitle}>
+                {profile?.profileTitle ?? 'Профиль олимпиады'}
+              </h3>
+              {profile ? (
+                <p className={styles.olympiad}>{profile.olympiadTitle}</p>
+              ) : null}
+              <p className={styles.meta}>
+                Дата регистрации: {formatDate(createdAt)}
+              </p>
+              {qualifying?.completed && <p>Тестирование завершено</p>}
+              {qualifying?.score != null && (
+                <p>
+                  Результат: {qualifying.score} из {qualifying.max_score}
+                </p>
+              )}
+              <div className={styles.actions}>
+                <Button size="sm" to={`/testing/${profileId}`}>
+                  {qualifying?.completed
+                    ? 'Статус тестирования'
+                    : qualifying
+                      ? 'Продолжить тестирование'
+                      : 'Открыть тестирование'}
+                </Button>
+              </div>
+            </article>
+          ),
+        )}
       </div>
 
       <div>

@@ -471,12 +471,17 @@ for (const width of [390, 1440]) {
 
     await page.getByRole('link', { name: 'Результаты', exact: true }).click()
     const form = page.getByRole('form', { name: 'Фильтры результатов' })
+    // Wait for the initial unfiltered page before checking the filtered requests.
+    await expect(page.getByText('Найдено попыток: 1')).toBeVisible()
     await form.getByLabel('Профиль').selectOption('finance')
+    await expect(form.getByLabel('Профиль')).toHaveValue('finance')
     await form.getByLabel('Классы').selectOption('6-7')
     await form.getByLabel('Регион').fill('Московская')
     await form.getByLabel('С даты (МСК)').fill('2026-11-20')
     await form.getByLabel('По дату (МСК)').fill('2026-11-20')
+    const initialRequestCount = state.filters.length
     await form.getByRole('button', { name: 'Применить фильтры' }).click()
+    await expect.poll(() => state.filters.length).toBe(initialRequestCount + 1)
     await expect(page.getByText('Найдено попыток: 1')).toBeVisible()
     await fit(page, width)
     await screenshot(
@@ -501,7 +506,9 @@ for (const width of [390, 1440]) {
       33,
       '1, 4, 6, 15, 30',
     ])
-    for (const query of state.filters.slice(-2)) {
+    const requested = state.filters.slice(initialRequestCount)
+    expect(requested.map((q) => q.get('limit'))).toEqual(['25', '500'])
+    for (const query of requested) {
       expect(query.get('profile')).toBe('eq.finance')
       expect(query.get('grades')).toBe('eq.6-7')
       expect(query.get('region')).toBe('ilike.%Московская%')
