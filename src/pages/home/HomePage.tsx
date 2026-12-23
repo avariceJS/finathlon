@@ -1,6 +1,7 @@
 import { FaqSection } from '@/widgets/faq'
 import { OlympiadsSection } from '@/widgets/olympiads'
 import { DEFAULT_CONTACTS_SETTING } from '@/shared/api/site-settings'
+import { formatDate } from '@/shared/lib/format'
 import { Link } from 'react-router'
 import {
   allowedOnHome,
@@ -11,6 +12,7 @@ import {
 import { Footer } from '@/widgets/footer'
 import { Header } from '@/widgets/header'
 import { HeroSection } from '@/widgets/hero'
+import { AboutSeason, SeasonStages, MoreInformation } from './SeasonDetails'
 import { SeasonGuide } from './SeasonGuide'
 import { SeasonProfiles } from './SeasonProfiles'
 import { DemoStartSection } from '@/pages/demo-test/DemoStartSection'
@@ -19,6 +21,12 @@ import { PageLayout } from '@/shared/ui/page-layout/PageLayout'
 import { Spinner } from '@/shared/ui/spinner/Spinner'
 import { useHomeData } from './useHomeData'
 import styles from './SeasonProfiles.module.css'
+
+const newsCovers = [
+  '/finatlon-demo.svg',
+  '/finatlon-profiles.svg',
+  '/finatlon-calendar.svg',
+]
 
 export function HomePage() {
   const { data, isLoading, error } = useHomeData()
@@ -45,7 +53,12 @@ export function HomePage() {
       ),
   )
   const news = data.news
-    .filter((item) => item.isPublished && allowedOnHome(item.title))
+    .filter(
+      (item) =>
+        item.isPublished &&
+        allowedOnHome(item.title) &&
+        !/^(forum|quiz)(-|$)/.test(item.slug),
+    )
     .slice(0, 3)
 
   return (
@@ -55,48 +68,78 @@ export function HomePage() {
       contentClassName={styles.main}
     >
       <HeroSection hero={hero} />
+      <AboutSeason about={about} />
+      <SeasonGuide />
       <SeasonProfiles olympiads={data.olympiads} isLoading={isLoading} />
       <div className={styles.practice}>
         <DemoStartSection />
       </div>
-      <SeasonGuide />
       <Container>
+        <SeasonStages />
         <section className={styles.partners} id="home-partners">
           <div>
             <h2>Организаторы и партнёры</h2>
             <p>{support}</p>
           </div>
-          <Link to="/partners">Все организаторы и партнёры →</Link>
+          <Link to="/partners">Все организаторы и партнёры</Link>
         </section>
-        <section className={styles.block}>
-          <h2>{about.title}</h2>
-          {about.paragraphs.map((text, index) => (
-            <p key={index}>{text}</p>
-          ))}
-        </section>
-        {(isLoading || error || news.length > 0) && (
-          <section className={styles.block}>
-            <div className={styles.row}>
-              <h2>Новости</h2>
-              <Link to="/news">Все новости →</Link>
+        <MoreInformation />
+        <section id="home-news" className={styles.block}>
+          <div className={styles.row}>
+            <h2>Новости</h2>
+            <Link to="/news">Все новости</Link>
+          </div>
+          {isLoading && <Spinner label="Загружаем новости..." />}
+          {error && (
+            <p role="status">
+              Не удалось загрузить часть данных. Обновите страницу позднее.
+            </p>
+          )}
+          {!isLoading && !news.length && (
+            <a href="/news">Открыть ленту новостей олимпиады</a>
+          )}
+          {news.length > 0 && (
+            <div className={styles.newsGrid}>
+              {news.map((item, index) => {
+                const date = formatDate(item.publishedAt)
+                return (
+                  <Link
+                    key={item.id}
+                    className={styles.story}
+                    to={'/news/' + item.slug}
+                  >
+                    <div className={styles.newsArt}>
+                      <img
+                        src={newsCovers[index]}
+                        className={styles.illustration}
+                        alt=""
+                      />
+                      {item.coverUrl && (
+                        <img
+                          key={item.coverUrl}
+                          src={item.coverUrl}
+                          alt=""
+                          loading="lazy"
+                          onLoad={(event) => {
+                            event.currentTarget.hidden = false
+                          }}
+                          onError={(event) => {
+                            event.currentTarget.hidden = true
+                          }}
+                        />
+                      )}
+                    </div>
+                    <div className={styles.newsBody}>
+                      {date && <time dateTime={item.publishedAt}>{date}</time>}
+                      <h3>{item.title}</h3>
+                      <span className={styles.readMore}>Читать далее</span>
+                    </div>
+                  </Link>
+                )
+              })}
             </div>
-            {isLoading && <Spinner label="Загружаем новости..." />}
-            {error && (
-              <p role="status">
-                Не удалось загрузить часть данных. Обновите страницу позднее.
-              </p>
-            )}
-            {news.map((item) => (
-              <Link
-                key={item.id}
-                className={styles.story}
-                to={`/news/${item.slug}`}
-              >
-                {item.title}
-              </Link>
-            ))}
-          </section>
-        )}
+          )}
+        </section>
       </Container>
       <OlympiadsSection olympiads={olympiads} />
       {faqs.length > 0 && <FaqSection items={faqs} />}

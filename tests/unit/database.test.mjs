@@ -281,6 +281,7 @@ for (const existingFormat of [false, true]) {
       await db.exec(await migration('20261117000000_harden_olympiads'))
       await db.exec(await migration('20261121000000_question_banks'))
       await db.exec(await migration('20261123120000_olympiad_registration'))
+      await db.exec(await migration('20261223190000_register_both_profiles'))
       await db.exec(
         await migration('20261123130000_restrict_legacy_public_rpcs'),
       )
@@ -426,6 +427,47 @@ for (const existingFormat of [false, true]) {
           .rows[0].city,
         'Saved City',
       )
+      const secondId = '88888888-8888-4888-8888-888888888888'
+      const pair = (role = 'authenticated') =>
+        asRole(
+          db,
+          role,
+          role === 'anon' ? null : adminId,
+          'select register_for_both_profiles($1,$2,$3::jsonb) as id',
+          [secondId, eventId, JSON.stringify(form)],
+        )
+      await assert.rejects(() => pair('anon'), /permission denied/)
+      await assert.rejects(() => pair(), /profile_closed/)
+      assert.equal(
+        (
+          await db.query(
+            'select count(*)::int as n from olympiad_registrations',
+          )
+        ).rows[0].n,
+        0,
+      )
+      await db.query(
+        `insert into olympiads(id,slug,title,year,status,is_published,registration_open)
+        values ($1,'other-profile','Second profile',2026,'published',true,true)`,
+        [secondId],
+      )
+      const paired = await pair()
+      const registrations = (
+        await db.query(
+          'select id, profile_id from olympiad_registrations where user_id=$1',
+          [adminId],
+        )
+      ).rows
+      assert.equal(registrations.length, 2)
+      assert.equal(
+        registrations.find((item) => item.profile_id === secondId).id,
+        paired.rows[0].id,
+      )
+      await assert.rejects(() => pair(), /already_registered/)
+      await db.query('delete from olympiad_registrations where user_id=$1', [
+        adminId,
+      ])
+      await db.query('delete from olympiads where id=$1', [secondId])
       assert.ok((await register()).rows[0].id)
       const own = await asRole(
         db,

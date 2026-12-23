@@ -134,9 +134,6 @@ export function NewsDetailPage() {
             {article.slug === 'forum-final-2026' && (
               <Button to="/news/forum-results-2026">Итоги IX форума</Button>
             )}
-            {article.slug === 'forum-results-2026' && (
-              <Button to="/events/forum">О форуме</Button>
-            )}
             {[
               'olympiad-extension-2026',
               'finatlon-otkryvaet-registratsiyu-2026',

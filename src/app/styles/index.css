@@ -97,3 +97,9 @@ p {
 ::selection {
   background: rgba(79, 156, 249, 0.25);
 }
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}

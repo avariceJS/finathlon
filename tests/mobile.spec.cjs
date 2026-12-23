@@ -86,8 +86,8 @@ test('sign-in fits on a phone and opens the olympiad registration page', async (
   await dialog.getByRole('tab', { name: 'Регистрация' }).click()
   await expect(page).toHaveURL('/registration')
   await expect(dialog).toHaveCount(0)
-  await expect(page.getByRole('link', {name:'Финансовая грамотность'})).toHaveAttribute('href','https://olimp-test.ru/olimpiada2026-2027/registration')
-  await expect(page.getByRole('link', {name:'Информатика и финтех'})).toHaveAttribute('href','https://olimp-test.ru/olimpiada2026-2027_2/registration')
+  await expect(page.getByText('Сейчас нет открытой регистрации')).toBeVisible()
+  await expect(page.locator('a[href*="olimp-test.ru"]')).toHaveCount(0)
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
 })
 
@@ -111,15 +111,22 @@ test('only sections with usable files appear in the menu and the catalogue', asy
 
 test('program links have distinct details and a route back to the catalogue', async ({ page }) => {
   await page.route('https://example.supabase.co/rest/v1/programs*', route =>
-    route.fulfill({ json: ['olympiad', 'forum'].map(slug => ({
+    route.fulfill({ json: ['olympiad', 'forum','quiz','meetup'].map(slug => ({
       ...fixture.programs[0], id: slug, title: slug, slug, cta_href: '/events/' + slug,
     })) }))
   await page.goto('/events')
   await page.locator('a[href="/events/olympiad"]').click()
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('olympiad')
   await page.getByRole('link', { name: 'Все мероприятия' }).click()
-  await page.locator('a[href="/events/forum"]').click()
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('forum')
+  await expect(page.locator('main article')).toHaveCount(9)
+  await expect(page.locator('main')).toContainText('2026/27')
+  await expect(page.locator('a[href="/events/forum"],a[href="/events/quiz"]')).toHaveCount(0)
+  await page.locator('header a[href="/events/meetup"]:visible').first().click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('meetup')
+  for(const slug of ['forum','quiz']){
+    await page.goto('/events/'+slug)
+    await expect(page.getByText('Мероприятие не найдено')).toBeVisible()
+  }
   await page.goto('/events/unknown')
   await expect(page.getByText('Мероприятие не найдено')).toBeVisible()
 })
@@ -153,3 +160,37 @@ for (const width of [320, 390, 768, 1440]) {
     }
   })
 }
+
+test('legacy admissions copy is excluded from public listings, details and documents', async ({ page }) => {
+  await page.route('**/rest/v1/news*',route=>route.fulfill({json:[{...fixture.news[0],content:'Без вступительных испытаний'}]}))
+  await page.goto('/news')
+  await expect(page.getByText('Пока нет новостей')).toBeVisible()
+  await expect(page.getByText(title)).toHaveCount(0)
+  await page.goto('/news/test-news')
+  await expect(page.getByText('Новость не найдена')).toBeVisible()
+  await expect(page.getByText('Без вступительных испытаний')).toHaveCount(0)
+  await page.route('**/rest/v1/documents*',route=>route.fulfill({json:[
+    {...fixture.documents[0],source:'rsosh'},
+    {...fixture.documents[1],title:'Об утверждении перечня олимпиад школьников'},
+    {...fixture.documents[1],id:'3',description:'100 баллов ЕГЭ'},
+  ]}))
+  await page.goto('/documents')
+  await expect(page.getByText('РСОШ',{exact:true})).toBeVisible()
+  await expect(page.getByText(/перечня олимпиад|100 баллов/)).toHaveCount(0)
+  await page.getByRole('button',{name:'Разделы документов'}).click()
+  await expect(page.getByText('Разделы пока недоступны')).toBeVisible()
+})
+
+test('MeetUp slide and participant menu work at phone width', async ({page})=>{
+  await page.setViewportSize({width:390,height:844})
+  await page.emulateMedia({reducedMotion:'reduce'})
+  await page.goto('/')
+  await page.getByRole('button',{name:'MeetUp',exact:true}).click()
+  await expect(page.locator('[data-season-slider] a[aria-hidden="false"]')).toHaveAttribute('href','/events/meetup')
+  await page.locator('header summary').filter({hasText:'Участникам'}).click()
+  await page.locator('header').getByRole('link',{name:'Памятка участника'}).click()
+  await expect(page).toHaveURL('/how-to-participate')
+  await expect(page.locator('main')).toContainText('сразу на оба')
+  await expect(page.locator('main')).toContainText('Дождитесь окончания отборочного этапа')
+  await expect(page.locator('main')).not.toContainText(/olimp-test|подтвер|почт/i)
+})

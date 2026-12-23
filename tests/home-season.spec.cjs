@@ -12,6 +12,9 @@ test.beforeEach(async ({ page }) => {
         { key: 'hero', value: { title: 'Платформа викторин', subtitle: 'Старый текст' } },
         { key: 'about', value: { title: 'О фонде', paragraphs: ['Льготы при поступлении'] } },
       ],
+      olympiads: ['Финансовая грамотность','Информатика и финтех'].map((title,i)=>({
+        id: 'profile-'+i,title, season: '2026/27',is_published:true, status:'published',registration_open:true,
+      })),
       news: [
         { id: '1', slug: 'test', title: 'Итоги этапа', is_published: true },
         { id: '2', slug: 'old', title: 'БВИ и дополнительные баллы', is_published: true },
@@ -29,9 +32,9 @@ for (const width of [320, 390, 768, 1440]) {
     await expect(page.locator('h1')).toHaveText('«Финатлон» для старшеклассников')
     await expect(page.locator('body')).not.toContainText(/льгот|фонд|БВИ|дополнительные баллы|РСОШ|викторин/i)
     await expect(page.locator('#season-profiles a')).toHaveCount(2)
-    for (const [i, suffix] of ['', '_2'].entries()) {
+    for (const i of [0,1]) {
       await expect(page.locator('#season-profiles a').nth(i)).toHaveAttribute(
-        'href', 'https://olimp-test.ru/olimpiada2026-2027' + suffix + '/registration',
+        'href', '/registration?profile=profile-' + i,
       )
     }
     for (const label of await page.locator('#season-profiles a span').all()) {
@@ -71,9 +74,10 @@ test('Registration errors never send a participant to another site', async ({ pa
 })
 
 test('Empty profiles after midnight Moscow time do not reopen external registration', async ({ page }) => {
+  await page.route('**/rest/v1/olympiads*', route=>route.fulfill({json:[]}))
   await page.clock.setFixedTime(new Date('2027-01-21T21:00:00Z'))
   await page.goto('/')
-  await expect(page.getByText('Регистрация завершена.')).toHaveCount(2)
+  await expect(page.getByText('Регистрация по этому профилю пока недоступна.')).toHaveCount(2)
   await expect(page.locator('#season-profiles a')).toHaveCount(0)
   await page.goto('/registration')
   await expect(page.getByText('Сейчас нет открытой регистрации')).toBeVisible()

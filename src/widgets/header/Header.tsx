@@ -1,3 +1,4 @@
+import { ProjectLinks } from './ProjectLinks'
 import { useState } from 'react'
 import { Link, NavLink, useNavigate } from 'react-router'
 
@@ -60,6 +61,7 @@ export function Header({ variant = 'public' }: HeaderProps) {
               <div className={styles.socialLinks}>
                 <a href="https://vk.ru/finatlon">ВКонтакте</a>
                 <a href="https://t.me/finatlonn">Telegram</a>
+                <a href="https://www.tiktok.com/@finolimp">TikTok</a>
               </div>
             </Container>
           </div>
@@ -149,6 +151,13 @@ export function Header({ variant = 'public' }: HeaderProps) {
           </div>
         </Container>
 
+        {variant === 'public' && (
+          <nav className={styles.projectNav} aria-label="Разделы олимпиады">
+            <Container>
+              <ProjectLinks onNavigate={closeMobile} />
+            </Container>
+          </nav>
+        )}
         {isMobileOpen ? (
           <div className={styles.mobilePanel}>
             <Container className={styles.mobileInner}>
@@ -183,6 +192,9 @@ export function Header({ variant = 'public' }: HeaderProps) {
                     </NavLink>
                   )
                 })}
+                {variant === 'public' && (
+                  <ProjectLinks onNavigate={closeMobile} />
+                )}
               </nav>
 
               <div className={styles.mobileActions}>

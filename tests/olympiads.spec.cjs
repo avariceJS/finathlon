@@ -363,9 +363,11 @@ test('editor sanitizes pasted HTML before inserting it', async ({ page }) => {
   expect(await page.evaluate(() => window.__xss)).toBeUndefined()
 })
 
-test('new participant can register and open the cabinet after signup', async ({
+for(const both of [false,true])
+test('new participant registers and starts testing on ' + (both?'two profiles':'one profile'), async ({
   page,
 }) => {
+  const second = {...base,id:'88888888-8888-4888-8888-888888888888',profile_title:'Информатика и финтех'}
   const participant = {
     id: adminId,
     email: 'participant@example.test',
@@ -389,9 +391,7 @@ test('new participant can register and open the cabinet after signup', async ({
     const url = new URL(request.url())
     const resource = url.pathname.split('/').pop()
     if (resource === 'signup') {
-      expect(url.searchParams.get('redirect_to')).toContain(
-        '/registration?profile=' + eventId,
-      )
+      expect(url.searchParams.has('redirect_to')).toBe(false)
       return route.fulfill({ json: session })
     }
     if (url.pathname === '/auth/v1/user')
@@ -411,6 +411,7 @@ test('new participant can register and open the cabinet after signup', async ({
     }
     if (resource === 'qualifying_test') {
       const body = request.postDataJSON()
+      if(both && body.p_profile_id===second.id) return route.fulfill({json:{status:'completed'}})
       expect(body.p_profile_id).toBe(eventId)
       if (body.p_action === 'save') {
         answer = body.p_answer
@@ -439,13 +440,13 @@ test('new participant can register and open the cabinet after signup', async ({
             },
       })
     }
-    if (resource === 'register_for_olympiad_profile') {
+    if (resource === (both ? 'register_for_both_profiles' : 'register_for_olympiad_profile')) {
       submissions.push(request.postDataJSON())
       return route.fulfill({ json: 'test-registration' })
     }
     const rows =
       {
-        olympiads: [base],
+        olympiads: [base,second],
         profiles: [{ ...admin, email: participant.email, role: 'user' }],
         olympiad_registrations: submissions.length
           ? [
@@ -454,6 +455,7 @@ test('new participant can register and open the cabinet after signup', async ({
                 profile_id: eventId,
                 created_at: base.created_at,
               },
+              ...(both ? [{id:'other-registration',profile_id:second.id,created_at:base.created_at}] : []),
             ]
           : [],
       }[resource] ?? []
@@ -465,6 +467,7 @@ test('new participant can register and open the cabinet after signup', async ({
 
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/registration?profile=' + eventId)
+  if (both) await page.getByRole('checkbox',{name:/сразу на оба профиля/}).check()
   const values = {
     email: participant.email,
     password: 'test12345',
@@ -527,6 +530,11 @@ test('new participant can register and open the cabinet after signup', async ({
     p_profile_id: eventId,
     p_form: { first_name: 'Иван', is_rural: false },
   })
+  if (both) {
+    expect(submissions[0].p_other_id).toBe(second.id)
+    await page.getByRole('link',{name:/Следующий тест/}).click()
+    await expect(page).toHaveURL('/testing/'+second.id)
+  } else expect(submissions[0]).not.toHaveProperty('p_other_id')
   await page
     .getByRole('link', { name: 'Перейти в личный кабинет', exact: true })
     .click()

@@ -2,11 +2,10 @@ import { useEffect, useState } from 'react'
 import { useParams } from 'react-router'
 
 import type { Program } from '@/entities/program'
-import type { TimelineEvent } from '@/entities/timeline'
+import { SeasonCatalogue } from './SeasonCatalogue'
 import {
   programsApi,
   siteSettingsApi,
-  timelineApi,
   type ContactsSetting,
 } from '@/shared/api'
 import { DEFAULT_CONTACTS_SETTING } from '@/shared/api/site-settings'
@@ -19,15 +18,12 @@ import { PageLayout } from '@/shared/ui/page-layout/PageLayout'
 import { Spinner } from '@/shared/ui/spinner/Spinner'
 import { Footer } from '@/widgets/footer'
 import { Header } from '@/widgets/header'
-import { ProgramsSection } from '@/widgets/programs'
-import { TimelineSection } from '@/widgets/timeline'
 
 import { ProgramDetails } from './ProgramDetails'
 
 export function EventsPage() {
   const { slug } = useParams()
   const [programs, setPrograms] = useState<Program[]>([])
-  const [timeline, setTimeline] = useState<TimelineEvent[]>([])
   const [contacts, setContacts] = useState<ContactsSetting>(
     DEFAULT_CONTACTS_SETTING,
   )
@@ -39,15 +35,13 @@ export function EventsPage() {
 
     Promise.all([
       programsApi.listPrograms(),
-      timelineApi.listTimeline(),
       siteSettingsApi.fetchSiteSettings(),
     ])
-      .then(([programsRes, timelineRes, settingsRes]) => {
+      .then(([programsRes, settingsRes]) => {
         if (cancelled) return
         setPrograms(programsRes.data ?? [])
-        setTimeline(timelineRes.data ?? [])
         if (settingsRes.data) setContacts(settingsRes.data.contacts)
-        setError(programsRes.error ?? timelineRes.error ?? settingsRes.error)
+        setError(programsRes.error ?? null)
         setIsLoading(false)
       })
       .catch((err) => {
@@ -61,53 +55,46 @@ export function EventsPage() {
     }
   }, [])
 
-  const program = programs.find((item) => item.slug === slug)
+  const program = programs.find(
+    (item) =>
+      item.slug === slug &&
+      item.isPublished &&
+      ['olympiad', 'meetup'].includes(item.slug),
+  )
 
   return (
     <PageLayout header={<Header />} footer={<Footer contacts={contacts} />}>
       {!slug && (
         <PageHeader
           eyebrow="Мероприятия"
-          title="Мероприятия Финатлона"
-          description="Олимпиада и викторина для школьников, проектные встречи и научный форум."
+          title="Олимпиады по годам"
+          description="Текущий сезон и результаты олимпиад прошлых лет."
         />
       )}
 
-      <Container>
-        {error ? (
+      {slug && error && (
+        <Container>
           <Alert variant="error" title="Ошибка загрузки">
             {error}
           </Alert>
-        ) : null}
-      </Container>
+        </Container>
+      )}
 
-      {isLoading ? (
+      {!slug ? (
+        <SeasonCatalogue />
+      ) : isLoading ? (
         <Container>
           <Spinner label="Загружаем мероприятия..." />
         </Container>
-      ) : error ? null : slug ? (
-        program ? (
-          <ProgramDetails program={program} />
-        ) : (
-          <Container>
-            <EmptyState
-              title="Мероприятие не найдено"
-              actions={<Button to="/events">Все мероприятия</Button>}
-            />
-          </Container>
-        )
-      ) : programs.length === 0 ? (
+      ) : error ? null : program ? (
+        <ProgramDetails program={program} />
+      ) : (
         <Container>
           <EmptyState
-            title="Программы появятся скоро"
-            description="Администраторы добавят мероприятия и они станут доступны здесь."
+            title="Мероприятие не найдено"
+            actions={<Button to="/events">Все мероприятия</Button>}
           />
         </Container>
-      ) : (
-        <>
-          <ProgramsSection programs={programs} />
-          <TimelineSection events={timeline} />
-        </>
       )}
     </PageLayout>
   )
