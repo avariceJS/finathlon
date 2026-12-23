@@ -1,3 +1,4 @@
+import { publicTextAllowed } from '@/shared/config/public-content'
 import { useEffect, useState } from 'react'
 
 import type { CouncilMember } from '@/entities/council'
@@ -41,9 +42,21 @@ export function PartnersPage() {
     ])
       .then(([organizersRes, partnersRes, councilRes, settingsRes]) => {
         if (cancelled) return
-        setOrganizers(organizersRes.data ?? [])
-        setPartners(partnersRes.data ?? [])
-        setCouncil(councilRes.data ?? [])
+        setOrganizers(
+          (organizersRes.data ?? []).filter((item) =>
+            publicTextAllowed(item.name, item.description),
+          ),
+        )
+        setPartners(
+          (partnersRes.data ?? []).filter((item) =>
+            publicTextAllowed(item.name, item.description),
+          ),
+        )
+        setCouncil(
+          (councilRes.data ?? []).filter((item) =>
+            publicTextAllowed(item.fullName, item.title, item.bio),
+          ),
+        )
         if (settingsRes.data) setContacts(settingsRes.data.contacts)
         setError(
           organizersRes.error ??

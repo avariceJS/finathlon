@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useParams } from 'react-router'
+import { useLocation, useParams } from 'react-router'
 
 import type { QualifyingResponse } from '@/entities/olympiad/qualifying'
 import type { RegistrationOlympiad } from '@/entities/olympiad'
@@ -26,6 +26,10 @@ function ProfileTest({
   profileId: string
   userId: string
 }) {
+  const nextId = useLocation().state?.nextProfileId
+  const [nextProfile, setNextProfile] = useState<RegistrationOlympiad | null>(
+    null,
+  )
   const [profile, setProfile] = useState<RegistrationOlympiad | null>(null)
   const [test, setTest] = useState<QualifyingResponse | null>(null)
   const [error, setError] = useState(false)
@@ -43,11 +47,15 @@ function ProfileTest({
   useEffect(() => {
     let active = true
     olympiadApi.listMyRegistrations(userId).then((res) => {
-      if (active)
-        setProfile(
-          res.data?.find((item) => item.profileId === profileId)?.profile ??
-            null,
-        )
+      if (!active) return
+      setNextProfile(
+        res.data?.find(
+          (item) => item.profileId === nextId && !item.qualifying?.completed,
+        )?.profile ?? null,
+      )
+      setProfile(
+        res.data?.find((item) => item.profileId === profileId)?.profile ?? null,
+      )
     })
     siteSettingsApi.fetchSiteSettings().then(({ data }) => {
       if (active && data) setContacts(data.contacts)
@@ -55,7 +63,7 @@ function ProfileTest({
     return () => {
       active = false
     }
-  }, [profileId, userId])
+  }, [profileId, userId, nextId])
 
   useEffect(() => {
     let active = true
@@ -106,7 +114,16 @@ function ProfileTest({
             после публикации организаторами.
           </p>
         </Alert>
-        <Button to="/account/olympiads" size="lg">
+        {nextProfile && (
+          <Button to={`/testing/${nextProfile.id}`} size="lg">
+            Следующий тест · {nextProfile.profileTitle}
+          </Button>
+        )}
+        <Button
+          to="/account/olympiads"
+          size="lg"
+          variant={nextProfile ? 'secondary' : 'primary'}
+        >
           Перейти в личный кабинет
         </Button>
       </section>

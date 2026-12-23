@@ -1,3 +1,4 @@
+import { publicTextAllowed } from '@/shared/config/public-content'
 import { supabase } from '@/shared/supabase'
 import type { NewsArticle, NewsArticleInput } from '@/entities/news'
 import type { NewsRow } from '@/shared/supabase'
@@ -18,6 +19,13 @@ function mapNews(row: NewsRow): NewsArticle {
   }
 }
 
+function visible(row: NewsRow) {
+  return (
+    row.is_published &&
+    publicTextAllowed(row.title, row.summary, row.content, row.author_name)
+  )
+}
+
 export async function listNews(
   options: { includeUnpublished?: boolean; limit?: number } = {},
 ): Promise<ApiResult<NewsArticle[]>> {
@@ -35,7 +43,10 @@ export async function listNews(
 
   const { data, error } = await query
   if (error) return fail(error)
-  return ok((data ?? []).map(mapNews))
+  const rows = data ?? []
+  return ok(
+    (options.includeUnpublished ? rows : rows.filter(visible)).map(mapNews),
+  )
 }
 
 export async function getNewsBySlug(
@@ -48,7 +59,7 @@ export async function getNewsBySlug(
     .maybeSingle()
 
   if (error) return fail(error)
-  return ok(data ? mapNews(data) : null)
+  return ok(data && visible(data) ? mapNews(data) : null)
 }
 
 export async function createNews(

@@ -24,10 +24,7 @@ import {
   signInWithCredentials,
   useAuth,
 } from '@/shared/auth'
-import {
-  externalRegistrationOpen,
-  profiles as seasonProfiles,
-} from '@/shared/config/home-season'
+import { getSeasonProfile } from '@/shared/config/home-season'
 import { formatDateTime, todayLocalISODate } from '@/shared/lib/format'
 import { supabase } from '@/shared/supabase'
 import { Alert } from '@/shared/ui/alert/Alert'
@@ -91,12 +88,6 @@ export function RegistrationPage() {
     if (isReady && !isFormShown) setIsFormShown(true)
   }, [isReady, isFormShown])
 
-  const external =
-    isReady &&
-    !loadError &&
-    !requestedId &&
-    profiles.length === 0 &&
-    externalRegistrationOpen()
   let body
   if (!isReady) {
     body = <Spinner label="Загружаем форму регистрации..." />
@@ -112,19 +103,6 @@ export function RegistrationPage() {
         profile={requested}
         hasOtherOpen={openProfiles.length > 0}
       />
-    )
-  } else if (external) {
-    body = (
-      <div className={styles.notice}>
-        <div className={styles.noticeActions}>
-          {seasonProfiles.map(({ key, title, registration }) => (
-            <Button key={key} href={registration}>
-              {title}
-            </Button>
-          ))}
-        </div>
-        <a href="https://olimp-test.ru/">Войти в кабинет на olimp-test.ru</a>
-      </div>
     )
   } else if (openProfiles.length === 0) {
     body = <NoOpenProfilesNotice profiles={profiles} />
@@ -143,11 +121,7 @@ export function RegistrationPage() {
       <PageHeader
         eyebrow="Отборочное тестирование"
         title="Регистрация участника"
-        description={
-          external
-            ? 'Выберите профиль. Анкета откроется на сайте олимпиады olimp-test.ru. Для участия в обоих профилях заполните две анкеты.'
-            : 'Для участия заполните отдельную анкету на каждый выбранный профиль.'
-        }
+        description="Выберите профиль, с которого хотите начать. Если открыты оба профиля, вы можете подать одну заявку на оба и пройти тесты по очереди."
       />
       <Container className={styles.container}>{body}</Container>
     </PageLayout>
@@ -263,6 +237,15 @@ function initialValues(profile: Profile | null): ProfileFormValues {
   return values
 }
 
+function registrationKey(item: RegistrationOlympiad) {
+  return getSeasonProfile({
+    title: item.olympiadTitle,
+    profileTitle: item.profileTitle,
+    season: item.season,
+    year: Number(item.season),
+  })
+}
+
 function RegistrationForm({
   profiles,
   initialProfileId,
@@ -279,6 +262,7 @@ function RegistrationForm({
   const [profileId, setProfileId] = useState(
     initialProfileId || (profiles.length === 1 ? profiles[0].id : ''),
   )
+  const [both, setBoth] = useState(false)
   const [account, setAccount] = useState<AccountValues>(EMPTY_ACCOUNT)
   const [values, setValues] = useState<ProfileFormValues>(() =>
     initialValues(initialProfile),
@@ -288,6 +272,15 @@ function RegistrationForm({
   const [isSubmitting, setIsSubmitting] = useState(false)
 
   const selected = profiles.find((item) => item.id === profileId) ?? null
+  const selectedKey = selected && registrationKey(selected)
+  const other =
+    selectedKey &&
+    profiles.find(
+      (item) =>
+        registrationKey(item) ===
+        (selectedKey === 'finance' ? 'informatics' : 'finance'),
+    )
+  const otherId = both ? other?.id : undefined
   const errorCount = Object.keys(errors).length
 
   const clearError = (field: keyof FormErrors) =>
@@ -374,10 +367,6 @@ function RegistrationForm({
       password: account.password,
       firstName: values.firstName,
       lastName: values.lastName,
-      emailRedirectTo: new URL(
-        `/registration?profile=${encodeURIComponent(profileId)}`,
-        window.location.origin,
-      ).href,
     })
 
     if (created.code === 'email_taken') {
@@ -407,8 +396,8 @@ function RegistrationForm({
     const { data } = await supabase.auth.getSession()
     if (!data.session) {
       showNotice({
-        title: 'Подтвердите почту',
-        text: 'Личный кабинет создан. Подтвердите почту по ссылке из письма, затем заполните и отправьте анкету для выбранного профиля.',
+        title: 'Сеанс не открыт',
+        text: 'Заявка не отправлена. Войдите в личный кабинет или обратитесь в поддержку.',
       })
       return false
     }
@@ -420,8 +409,23 @@ function RegistrationForm({
 
     if (!(await ensureAccount(email))) return
 
-    const registration = await olympiadApi.registerForProfile(profileId, values)
+    const registration = await olympiadApi.registerForProfile(
+      profileId,
+      values,
+      otherId,
+    )
     if (registration.error) {
+      if (otherId) {
+        showNotice({
+          title: 'Не удалось зарегистрироваться на оба профиля',
+          text:
+            registration.error === ALREADY_REGISTERED_MESSAGE
+              ? 'Вы уже зарегистрированы на один из профилей. Проверьте свои заявки и выберите только недостающий профиль.'
+              : registration.error,
+          action: { label: 'Мои профили', to: '/account/olympiads' },
+        })
+        return
+      }
       if (registration.error === ALREADY_REGISTERED_MESSAGE) {
         showAlreadyRegistered()
       } else {
@@ -434,7 +438,10 @@ function RegistrationForm({
     }
 
     await refreshProfile()
-    navigate(`/testing/${profileId}`, { replace: true })
+    navigate(`/testing/${profileId}`, {
+      replace: true,
+      state: { nextProfileId: otherId },
+    })
   }
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -492,8 +499,10 @@ function RegistrationForm({
         <Select
           name="olympiadProfileId"
           label="Профиль олимпиады *"
+          disabled={isSubmitting}
           value={profileId}
           onChange={(event) => {
+            setBoth(false)
             setProfileId(event.target.value)
             clearError('olympiadProfileId')
           }}
@@ -505,6 +514,18 @@ function RegistrationForm({
           error={errors.olympiadProfileId}
           hint="На каждый профиль можно зарегистрироваться только один раз."
         />
+        {other && (
+          <label className={styles.pair}>
+            <input
+              type="checkbox"
+              checked={both}
+              disabled={isSubmitting}
+              onChange={(e) => setBoth(e.target.checked)}
+            />
+            Зарегистрироваться сразу на оба профиля. Второй профиль — «
+            {other.profileTitle}».
+          </label>
+        )}
         {selected ? (
           <div className={styles.profileInfo}>
             {selected.summary ? <p>{selected.summary}</p> : null}
@@ -600,9 +621,8 @@ function RegistrationForm({
           {SUBMIT_LABEL}
         </Button>
         <p className={styles.submitNote}>
-          После регистрации откроется страница со статусом заявки. Если нужно
-          подтвердить почту, сайт предложит вернуться к анкете после
-          подтверждения.
+          Сразу после регистрации откроется онлайн-тест по выбранному профилю.
+          {otherId && ' После его завершения можно перейти ко второму тесту.'}
         </p>
         <p className={styles.terms}>
           Отправляя форму, вы соглашаетесь с{' '}

@@ -1,7 +1,6 @@
 import type { Olympiad } from '@/entities/olympiad'
 import { getRegistrationState } from '@/entities/olympiad/registration'
 import {
-  externalRegistrationOpen,
   allowedOnHome,
   getSeasonProfile,
   profiles,
@@ -20,30 +19,25 @@ export function SeasonProfiles({
   isLoading: boolean
 }) {
   const published = (olympiads ?? []).filter(
-    (item) => item.isPublished && item.status === 'published',
+    (item) =>
+      item.isPublished &&
+      item.status === 'published' &&
+      !/форум|викторин/i.test([item.title, item.profileTitle].join(' ')),
   )
-
-  const external = olympiads?.length === 0 && externalRegistrationOpen()
 
   return (
     <Container>
       <section
         id="season-profiles"
-        className={styles.block}
+        className={[styles.block, styles.guide].join(' ')}
         aria-labelledby="season-profiles-heading"
       >
         <h2 id="season-profiles-heading">Профили олимпиады</h2>
-        {external && (
-          <p>
-            Анкеты и личный кабинет участника находятся на сайте олимпиады
-            olimp-test.ru.
-          </p>
-        )}
         {!isLoading && !olympiads && (
           <p role="alert">Не удалось загрузить профили. Обновите страницу.</p>
         )}
         <div className={styles.grid}>
-          {profiles.map(({ key, title, description, registration }) => {
+          {profiles.map(({ key, title, description }, index) => {
             const matches = published.filter(
               (item) => getSeasonProfile(item) === key,
             )
@@ -57,6 +51,7 @@ export function SeasonProfiles({
                 : ''
             return (
               <article className={styles.card} key={key}>
+                <span>Профиль 0{index + 1}</span>
                 <h3>{title}</h3>
                 <p>{description}</p>
                 {details && (
@@ -65,14 +60,14 @@ export function SeasonProfiles({
                     <div dangerouslySetInnerHTML={{ __html: details }} />
                   </details>
                 )}
-                {!external && state !== 'open' ? (
+                {!item || state !== 'open' ? (
                   <>
                     <Button disabled>Зарегистрироваться</Button>
                     {!isLoading && olympiads && (
                       <p>
                         {state === 'upcoming'
                           ? 'Регистрация ещё не открылась.'
-                          : state === 'closed' || !externalRegistrationOpen()
+                          : state === 'closed'
                             ? 'Регистрация завершена.'
                             : 'Регистрация по этому профилю пока недоступна.'}
                       </p>
@@ -80,11 +75,7 @@ export function SeasonProfiles({
                   </>
                 ) : (
                   <Button
-                    {...(item
-                      ? {
-                          to: `/registration?profile=${encodeURIComponent(item.id)}`,
-                        }
-                      : { href: registration })}
+                    to={`/registration?profile=${encodeURIComponent(item.id)}`}
                     aria-label={`Зарегистрироваться — ${title}`}
                   >
                     Зарегистрироваться

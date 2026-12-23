@@ -435,6 +435,10 @@ export type Database = {
         Args: Record<never, never>
         Returns: QualifyingSummary[]
       }
+      register_for_both_profiles: {
+        Args: { p_profile_id: string; p_other_id: string; p_form: Json }
+        Returns: string
+      }
       register_for_olympiad_profile: {
         Args: { p_profile_id: string; p_form: Json }
         Returns: string

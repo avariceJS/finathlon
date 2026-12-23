@@ -314,3 +314,222 @@
     display: block;
   }
 }
+
+.header.public {
+  background: #fff;
+  padding-bottom: 0;
+  --color-primary: #235dc1;
+}
+.public .inner {
+  padding-bottom: 10px;
+}
+.header.public ~ main section[id] {
+  scroll-margin-top: 165px;
+}
+.projectLinks summary::after {
+  display: inline-block;
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: translateY(-2px) rotate(45deg);
+}
+.projectLinks details[open] summary::after {
+  transform: translateY(2px) rotate(225deg);
+}
+.projectNav {
+  border-top: 1px solid #e8ebf3;
+  background: #fff;
+}
+.projectLinks {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  line-height: 1.4;
+  color: #233554;
+  font-weight: 550;
+}
+.projectLinks details {
+  position: relative;
+  display: block;
+}
+.projectLinks details:not([open]) .dropdownMenu {
+  display: none;
+}
+.projectLinks summary,
+.projectLinks > a {
+  display: block;
+  list-style: none;
+  cursor: pointer;
+  padding: 11px 22px;
+}
+.projectLinks summary::-webkit-details-marker {
+  display: none;
+}
+.projectLinks summary::after {
+  margin-left: 10px;
+}
+.projectLinks .dropdownMenu {
+  left: 0;
+  right: auto;
+  margin: 0;
+  width: 285px;
+}
+.projectLinks .dropdownMenu a {
+  display: block;
+  padding: 9px 12px;
+  border-radius: 8px;
+}
+.projectLinks summary:hover,
+.projectLinks a:hover,
+.projectLinks details[open] summary {
+  color: #b40e2b;
+  background: #fdf2f4;
+}
+.mobileNav .projectLinks {
+  display: block;
+  font-size: 15px;
+}
+.mobileNav .projectLinks > a,
+.mobileNav summary {
+  padding: 12px 14px;
+}
+.mobileNav .dropdownMenu {
+  position: static;
+  width: 100%;
+  max-height: none;
+  box-shadow: none;
+}
+@media (min-width: 1025px) and (max-width: 1230px) {
+  .inner {
+    gap: 8px;
+  }
+  .navLink {
+    padding: 8px;
+  }
+  .profileChip {
+    max-width: 112px;
+  }
+}
+
+.header :is(a, button, summary):focus-visible {
+  outline: 2px solid #235dc1;
+  outline-offset: 2px;
+}
+.contactBar a:focus-visible {
+  outline-color: #fff;
+}
+@media (max-width: 1024px) {
+  .projectNav {
+    display: block;
+    position: relative;
+  }
+  .projectNav .projectLinks {
+    display: grid;
+    grid-template-columns: repeat(6, auto);
+    justify-content: space-evenly;
+    font-size: 13px;
+  }
+  .projectNav .projectLinks summary,
+  .projectNav .projectLinks > a {
+    padding: 8px 4px;
+    min-height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    line-height: 1.24;
+  }
+  .projectNav .projectLinks summary::after {
+    width: 6px;
+    height: 6px;
+    margin-left: 6px;
+    flex-shrink: 0;
+  }
+  .projectNav .projectLinks details {
+    position: static;
+  }
+  .projectNav .projectLinks .dropdownMenu {
+    width: auto;
+    max-width: none;
+    left: 12px;
+    right: 12px;
+    max-height: calc(100vh - 220px);
+    max-height: calc(100dvh - 220px);
+    border-radius: 0 0 14px 14px;
+    font-size: 15px;
+  }
+  .projectNav .dropdownMenu a {
+    padding: 12px;
+  }
+  .header:has(.burger[aria-expanded='true']) .projectNav {
+    display: none;
+  }
+  .header.public ~ main section[id] {
+    scroll-margin-top: 215px;
+  }
+}
+@media (max-width: 740px) {
+  .projectNav > div {
+    padding-left: 6px;
+    padding-right: 6px;
+  }
+  .projectNav .projectLinks {
+    grid-template-columns: 1.05fr 1.45fr 0.88fr;
+  }
+  .projectNav .projectLinks > a {
+    border-top: 1px solid #eef1f6;
+  }
+}
+@media (max-width: 370px) {
+  .projectNav .projectLinks {
+    font-size: 12px;
+  }
+  .projectNav .projectLinks summary,
+  .projectNav .projectLinks > a {
+    padding: 6px 1px;
+  }
+}
+@media (max-height: 500px) and (max-width: 1024px) {
+  .header.public {
+    position: relative;
+  }
+  .projectNav .projectLinks .dropdownMenu {
+    max-height: 65vh;
+  }
+}
+
+@media (max-width: 900px) {
+  .address {
+    display: none;
+  }
+  .contacts {
+    justify-content: space-between;
+    font-size: 12px;
+    column-gap: 8px;
+  }
+  .socialLinks {
+    margin: 0 auto;
+  }
+}
+@media (max-width: 640px) {
+  .socialLinks {
+    justify-content: center;
+    width: 100%;
+  }
+}
+@media (max-height: 500px) {
+  .header.public {
+    position: relative;
+  }
+}
+@media (max-width: 1100px) {
+  .inner {
+    gap: 6px;
+  }
+  .nav {
+    gap: 0;
+  }
+}

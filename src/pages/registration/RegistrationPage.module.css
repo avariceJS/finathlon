@@ -135,3 +135,21 @@
     width: 100%;
   }
 }
+
+.pair {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  margin-top: 16px;
+  padding: 16px;
+  border-radius: 12px;
+  background: #e8f0fe;
+  line-height: 1.5;
+  cursor: pointer;
+}
+.pair input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  accent-color: #2054b6;
+}

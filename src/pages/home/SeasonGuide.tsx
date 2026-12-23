@@ -6,28 +6,34 @@ import styles from './SeasonProfiles.module.css'
 export function SeasonGuide() {
   return (
     <Container>
-      <section id="season-guide" className={styles.block}>
+      <section
+        id="season-guide"
+        className={[styles.block, styles.guide].join(' ')}
+      >
         <h2>Как участвовать</h2>
         <ol className={styles.steps}>
           <li>
             <h3>Выберите профиль</h3>
-            <p>Заполните отдельную анкету для каждого выбранного профиля.</p>
-            <a href="#season-profiles">К анкетам ↑</a>
+            <p>
+              Можно выбрать один профиль или зарегистрироваться сразу на оба.
+            </p>
+            <a href="#season-profiles">К профилям</a>
           </li>
           <li>
-            <h3>Пройдите отбор</h3>
+            <h3>Заполните анкету и пройдите отбор</h3>
             <p>
-              Зарегистрируйтесь и решите задания онлайн до {season.deadline}{' '}
+              Когда регистрация открыта, подайте заявку на сайте. Сразу после
+              отправки анкеты пройдите онлайн-тест до {season.deadline}{' '}
               включительно.
             </p>
           </li>
           <li>
-            <h3>Узнайте результат</h3>
+            <h3>Дождитесь окончания отборочного этапа</h3>
             <p>
-              Проверьте результаты отбора. Финал пройдёт очно в региональных
-              центрах.
+              После отбора организаторы объявят проходной балл, опубликуют
+              результаты и сообщат даты и адреса площадок финала.
             </p>
-            <Link to="/results">Результаты →</Link>
+            <Link to="/how-to-participate">Памятка участника</Link>
           </li>
         </ol>
       </section>

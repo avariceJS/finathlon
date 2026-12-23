@@ -1,3 +1,4 @@
+import { publicTextAllowed } from '@/shared/config/public-content'
 import type { Program } from '@/entities/program'
 import { Button } from '@/shared/ui/button/Button'
 import { Card } from '@/shared/ui/card/Card'
@@ -7,12 +8,21 @@ import { PageHeader } from '@/shared/ui/page-header/PageHeader'
 import styles from './ProgramDetails.module.css'
 
 export function ProgramDetails({ program }: { program: Program }) {
+  const allowed = (text: string) =>
+    publicTextAllowed(text) && !/викторин|форум/i.test(text)
+  const highlights = program.highlights.filter(allowed)
   return (
     <>
       <PageHeader
         eyebrow="Мероприятия"
-        title={program.title}
-        description={program.summary}
+        title={
+          allowed(program.title)
+            ? program.title
+            : program.slug === 'olympiad'
+              ? 'Олимпиада'
+              : 'Финатлон MeetUp'
+        }
+        description={allowed(program.summary) ? program.summary : undefined}
         actions={
           <Button to="/events" variant="secondary">
             Все мероприятия
@@ -21,12 +31,14 @@ export function ProgramDetails({ program }: { program: Program }) {
       />
       <Container>
         <Card className={styles.card}>
-          {program.description && program.description !== program.summary && (
-            <p>{program.description}</p>
-          )}
-          {program.highlights.length > 0 && (
+          {program.description &&
+            allowed(program.description) &&
+            program.description !== program.summary && (
+              <p>{program.description}</p>
+            )}
+          {highlights.length > 0 && (
             <ul>
-              {program.highlights.map((point) => (
+              {highlights.map((point) => (
                 <li key={point}>{point}</li>
               ))}
             </ul>
@@ -58,19 +70,8 @@ export function ProgramDetails({ program }: { program: Program }) {
                 </Button>
               </>
             )}
-            {program.slug === 'forum' && (
-              <>
-                <Button href="https://finatlonforum.ru/">Сайт форума</Button>
-                <Button to="/news/forum-results-2026" variant="secondary">
-                  Итоги IX форума
-                </Button>
-              </>
-            )}
             {program.slug === 'meetup' && (
               <Button to="/news/finatlon-meetup-2026">Итоги MeetUp 2026</Button>
-            )}
-            {program.slug === 'quiz' && (
-              <Button to="/preparation">Материалы для подготовки</Button>
             )}
             <Button to="/news" variant="secondary">
               Новости проекта

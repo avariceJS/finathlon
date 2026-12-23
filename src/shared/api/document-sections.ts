@@ -1,3 +1,4 @@
+import { publicTextAllowed } from '@/shared/config/public-content'
 import { safeDocumentLink } from '@/entities/document/link'
 import type { DocumentItem } from '@/entities/document'
 import { listDocuments } from './documents'
@@ -58,12 +59,30 @@ export async function publicCatalogue(): Promise<
   ])
   if (!files.data || !tree.data) return fail(files.error ?? tree.error)
 
-  const documents = files.data.filter(
-    (item) => item.filePath || safeDocumentLink(item.fileUrl),
-  )
   const parents = new Map(
     tree.data.map((section) => [section.id, section.parentId]),
   )
+  const sections = tree.data.map((section) =>
+    section.slug === 'rsosh-docs' ? { ...section, title: 'РСОШ' } : section,
+  )
+  const hidden = new Set(
+    sections
+      .filter((section) => !publicTextAllowed(section.title))
+      .map((section) => section.id),
+  )
+  const documents = files.data.filter((item) => {
+    if (!publicTextAllowed(item.title, item.description, item.fileName))
+      return false
+    if (!item.filePath && !safeDocumentLink(item.fileUrl)) return false
+    let id = item.sectionId
+    const seen = new Set<string>()
+    while (id && !seen.has(id)) {
+      if (hidden.has(id)) return false
+      seen.add(id)
+      id = parents.get(id) ?? null
+    }
+    return true
+  })
   const visible = new Set<string>()
   for (const item of documents) {
     let id = item.sectionId
@@ -74,7 +93,7 @@ export async function publicCatalogue(): Promise<
   }
   return ok({
     documents,
-    sections: tree.data.filter((section) => visible.has(section.id)),
+    sections: sections.filter((section) => visible.has(section.id)),
   })
 }
 

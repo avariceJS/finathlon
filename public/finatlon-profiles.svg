@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 220" width="220" height="220">
+  <defs>
+    <linearGradient id="sheet" x1="0" y1="0" x2="0.7" y2="1">
+      <stop stop-color="#fff"/><stop offset="1" stop-color="#d8e6ff"/>
+    </linearGradient>
+    <linearGradient id="red" x1="0" y1="0" x2=".95" y2="1">
+      <stop stop-color="#ff656e"/><stop offset="1" stop-color="#d71037"/>
+    </linearGradient>
+  </defs>
+  <g fill="none" stroke="#92bbff" stroke-opacity=".45">
+    <circle cx="110" cy="110" r="95"/><circle cx="110" cy="110" r="107" stroke-dasharray="3 7"/>
+  </g>
+  <circle cx="201" cy="63" r="5" fill="#ffce71"/><circle cx="22" cy="144" r="5" fill="#91d3ff"/>
+  <g stroke="#baddff" stroke-width="4" fill="none"><path d="M110 42v36H59v42m51-42h51v42"/></g>
+  <circle cx="110" cy="44" r="27" fill="url(#sheet)"/>
+  <circle cx="110" cy="37" r="9" fill="#2252a0"/>
+  <path d="M94 58q16-23 32 0a23 23 0 0 1-32 0" fill="#2252a0"/>
+  <g transform="rotate(-7 59 141)">
+    <rect x="16" y="104" width="86" height="85" rx="17" fill="#102650"/>
+    <rect x="16" y="98" width="86" height="85" rx="17" fill="url(#red)"/>
+    <circle cx="59" cy="140" r="29" fill="#ffce71"/>
+    <path d="M52 157v-33h12a9 9 0 0 1 0 18H47m0 7h20" stroke="#79430a" stroke-width="5" stroke-linecap="round" fill="none"/>
+  </g>
+  <g transform="rotate(7 161 141)">
+    <rect x="119" y="104" width="86" height="85" rx="17" fill="#102650"/>
+    <rect x="119" y="98" width="86" height="85" rx="17" fill="url(#sheet)"/>
+    <path d="M146 129l-12 12 12 12m31-24 12 12-12 12m-10-33-11 40" fill="none" stroke="#2158ba" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

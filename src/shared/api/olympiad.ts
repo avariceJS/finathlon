@@ -1,3 +1,4 @@
+import { publicTextAllowed } from '@/shared/config/public-content'
 import type { QualifyingAnswer } from '@/entities/olympiad/qualifying'
 import type {
   RegistrationOlympiad,
@@ -16,12 +17,16 @@ export const ALREADY_REGISTERED_MESSAGE =
 function mapProfile(row: OlympiadRow): RegistrationOlympiad {
   return {
     id: row.id,
-    olympiadTitle: row.title,
-    profileTitle: row.profile_title ?? row.title,
-    season: row.season ?? String(row.year),
+    olympiadTitle: publicTextAllowed(row.title) ? row.title : 'Олимпиада',
+    profileTitle: publicTextAllowed(row.profile_title ?? row.title)
+      ? (row.profile_title ?? row.title)
+      : 'Профиль олимпиады',
+    season: publicTextAllowed(row.season)
+      ? (row.season ?? String(row.year))
+      : String(row.year),
     startsAt: row.start_date,
     endsAt: row.end_date,
-    summary: row.description ?? '',
+    summary: publicTextAllowed(row.description) ? (row.description ?? '') : '',
     status: row.status,
     availability: getRegistrationState({
       status: row.status,
@@ -48,7 +53,14 @@ export async function listVisibleProfiles(): Promise<
     .order('created_at')
 
   if (error) return fail(error)
-  return ok((data ?? []).map(mapProfile))
+  return ok(
+    (data ?? [])
+      .filter(
+        (row) =>
+          !/викторин|форум/i.test([row.title, row.profile_title].join(' ')),
+      )
+      .map(mapProfile),
+  )
 }
 
 function humanizeRegistrationError(message: string): string {
@@ -75,11 +87,15 @@ function humanizeRegistrationError(message: string): string {
 export async function registerForProfile(
   profileId: string,
   values: ProfileFormValues,
+  otherId?: string,
 ): Promise<ApiResult<string>> {
-  const { data, error } = await supabase.rpc('register_for_olympiad_profile', {
-    p_profile_id: profileId,
-    p_form: questionnaireToRow(values),
-  })
+  const args = { p_profile_id: profileId, p_form: questionnaireToRow(values) }
+  const { data, error } = otherId
+    ? await supabase.rpc('register_for_both_profiles', {
+        ...args,
+        p_other_id: otherId,
+      })
+    : await supabase.rpc('register_for_olympiad_profile', args)
   if (error) return fail(humanizeRegistrationError(error.message))
   return ok(data)
 }

@@ -17,7 +17,6 @@ export type RegisterPayload = {
   password: string
   firstName: string
   lastName: string
-  emailRedirectTo?: string
 }
 
 async function resolveLoginToEmail(
@@ -86,7 +85,6 @@ async function signUpNewUser(payload: RegisterPayload) {
     email: payload.email,
     password: payload.password,
     options: {
-      emailRedirectTo: payload.emailRedirectTo,
       data: {
         first_name: payload.firstName,
         last_name: payload.lastName,
@@ -114,7 +112,6 @@ export async function registerWithProfile(
     password: payload.password,
     firstName,
     lastName,
-    emailRedirectTo: payload.emailRedirectTo,
   })
 
   if (emailIsTaken(error, data.user)) {
@@ -126,8 +123,7 @@ export async function registerWithProfile(
   if (error) return { error: humanizeAuthError(error.message) }
   if (!data.user) {
     return {
-      error:
-        'Регистрация выполнена, но требуется подтверждение почты. Проверьте email.',
+      error: 'Не удалось открыть личный кабинет. Заявка не отправлена.',
     }
   }
 
